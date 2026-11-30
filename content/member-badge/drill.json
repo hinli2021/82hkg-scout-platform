@@ -443,41 +443,53 @@
           "animation": [
             {
               "img": "img/quest/drill/movements/seq/about-turn/f01.webp",
-              "hold_ms": 420,
+              "hold_ms": 333,
               "label_zh": "後轉：以右腳掌及左腳尖為軸心向右轉 180 度（轉至背向），左腳提起靠攏右腳，回復立正",
               "label_en": "About turn: pivot 180 degrees to his right on the right ball and left toe, ending with his back to the viewer, then the left foot closes — back at Alert"
             },
             {
               "img": "img/quest/drill/movements/seq/about-turn/f02.webp",
-              "hold_ms": 200
+              "hold_ms": 159
             },
             {
               "img": "img/quest/drill/movements/seq/about-turn/f03.webp",
-              "hold_ms": 200
+              "hold_ms": 159
             },
             {
               "img": "img/quest/drill/movements/seq/about-turn/f04.webp",
-              "hold_ms": 320
+              "hold_ms": 254
             },
             {
               "img": "img/quest/drill/movements/seq/about-turn/f05.webp",
-              "hold_ms": 360
+              "hold_ms": 222
             },
             {
               "img": "img/quest/drill/movements/seq/about-turn/f06.webp",
-              "hold_ms": 280
+              "hold_ms": 286
             },
             {
               "img": "img/quest/drill/movements/seq/about-turn/f07.webp",
-              "hold_ms": 320
+              "hold_ms": 254
             },
             {
               "img": "img/quest/drill/movements/seq/about-turn/f08.webp",
-              "hold_ms": 280
+              "hold_ms": 206
             },
             {
               "img": "img/quest/drill/movements/seq/about-turn/f09.webp",
-              "hold_ms": 620
+              "hold_ms": 206
+            },
+            {
+              "img": "img/quest/drill/movements/seq/about-turn/f10.webp",
+              "hold_ms": 206
+            },
+            {
+              "img": "img/quest/drill/movements/seq/about-turn/f11.webp",
+              "hold_ms": 222
+            },
+            {
+              "img": "img/quest/drill/movements/seq/about-turn/f12.webp",
+              "hold_ms": 493
             }
           ]
         }
