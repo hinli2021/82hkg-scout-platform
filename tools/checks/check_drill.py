@@ -553,10 +553,10 @@ def main():
                 salute_srcs = salute_anim.locator('img').evaluate_all(
                     "imgs => imgs.map(img => img.getAttribute('src') || '')")
                 expected_salute_frames = [
-                    'alert-5-alert.jpg', 'salute-2-side-rise.jpg',
-                    'salute-3-shoulder-level.jpg', 'salute-4-forearm-rise.jpg',
-                    'salute-5-salute.jpg', 'salute-6-lower.jpg',
-                    'salute-7-almost-down.jpg', 'alert-5-alert.jpg',
+                    'seq/salute-front/f01.webp', 'seq/salute-front/f02.webp',
+                    'seq/salute-front/f03.webp', 'seq/salute-front/f04.webp',
+                    'seq/salute-front/f05.webp', 'seq/salute-front/f06.webp',
+                    'seq/salute-front/f07.webp', 'seq/salute-front/f08.webp',
                 ]
                 check(len(salute_srcs) == len(expected_salute_frames)
                       and all(name in src for name, src in zip(expected_salute_frames, salute_srcs))

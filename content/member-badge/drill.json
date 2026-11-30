@@ -514,49 +514,49 @@
           "figure": "img/quest/drill/movements/salute-5-salute.jpg",
           "animation": [
             {
-              "img": "img/quest/drill/movements/alert-5-alert.jpg",
+              "img": "img/quest/drill/movements/seq/salute-front/f01.webp",
               "label_zh": "1 · 立正起步：雙拳貼褲縫",
               "label_en": "1 · Start at Alert: both fists at the seams",
               "hold_ms": 518
             },
             {
-              "img": "img/quest/drill/movements/salute-2-side-rise.jpg",
+              "img": "img/quest/drill/movements/seq/salute-front/f02.webp",
               "label_zh": "2 · Up：右手向橫提起",
               "label_en": "2 · Up: raise the right hand sideways",
               "hold_ms": 183
             },
             {
-              "img": "img/quest/drill/movements/salute-3-shoulder-level.jpg",
+              "img": "img/quest/drill/movements/seq/salute-front/f03.webp",
               "label_zh": "3 · 右手提至與肩膊平，成童軍敬禮手勢",
               "label_en": "3 · Right hand at shoulder level, formed into the Scout salute",
               "hold_ms": 213
             },
             {
-              "img": "img/quest/drill/movements/salute-4-forearm-rise.jpg",
+              "img": "img/quest/drill/movements/seq/salute-front/f04.webp",
               "label_zh": "4 · 右前臂用力舉起",
               "label_en": "4 · Force the right forearm upward",
               "hold_ms": 213
             },
             {
-              "img": "img/quest/drill/movements/salute-5-salute.jpg",
+              "img": "img/quest/drill/movements/seq/salute-front/f05.webp",
               "label_zh": "5 · 食指在右眼上方，Two—Three 保持敬禮",
               "label_en": "5 · Forefinger above the right eye; hold on Two—Three",
               "hold_ms": 916
             },
             {
-              "img": "img/quest/drill/movements/salute-6-lower.jpg",
+              "img": "img/quest/drill/movements/seq/salute-front/f06.webp",
               "label_zh": "6 · Down：右手由額前向前落下並握拳",
               "label_en": "6 · Down: bring the right hand down towards the front and close the fist",
               "hold_ms": 195
             },
             {
-              "img": "img/quest/drill/movements/salute-7-almost-down.jpg",
+              "img": "img/quest/drill/movements/seq/salute-front/f07.webp",
               "label_zh": "7 · 右拳沿大腿前面落下，接近褲縫",
               "label_en": "7 · Lower the right fist down the front of the thigh, close to the seam",
               "hold_ms": 183
             },
             {
-              "img": "img/quest/drill/movements/alert-5-alert.jpg",
+              "img": "img/quest/drill/movements/seq/salute-front/f08.webp",
               "label_zh": "8 · 右拳回到右褲縫，回復立正",
               "label_en": "8 · Right fist back at the right seam — Alert",
               "hold_ms": 579
