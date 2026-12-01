@@ -616,37 +616,37 @@
           "animation": [
             {
               "img": "img/quest/drill/movements/seq/pace-forward/f01.webp",
-              "hold_ms": 420,
+              "hold_ms": 419,
               "label_zh": "前移一步：前腳踏前，後腳靠攏，回復立正",
               "label_en": "One pace forward: the front foot steps ahead, the rear foot closes — back at Alert"
             },
             {
               "img": "img/quest/drill/movements/seq/pace-forward/f02.webp",
-              "hold_ms": 240
+              "hold_ms": 239
             },
             {
               "img": "img/quest/drill/movements/seq/pace-forward/f03.webp",
-              "hold_ms": 280
+              "hold_ms": 279
             },
             {
               "img": "img/quest/drill/movements/seq/pace-forward/f04.webp",
-              "hold_ms": 340
+              "hold_ms": 339
             },
             {
               "img": "img/quest/drill/movements/seq/pace-forward/f05.webp",
-              "hold_ms": 420
+              "hold_ms": 419
             },
             {
               "img": "img/quest/drill/movements/seq/pace-forward/f06.webp",
-              "hold_ms": 340
+              "hold_ms": 269
             },
             {
               "img": "img/quest/drill/movements/seq/pace-forward/f07.webp",
-              "hold_ms": 300
+              "hold_ms": 339
             },
             {
               "img": "img/quest/drill/movements/seq/pace-forward/f08.webp",
-              "hold_ms": 260
+              "hold_ms": 697
             }
           ],
           "leader_demo": true,
