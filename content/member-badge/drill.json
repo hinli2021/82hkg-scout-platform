@@ -1542,21 +1542,45 @@
           "animation": [
             {
               "img": "img/quest/drill/movements/seq/right-dress/f01.webp",
-              "hold_ms": 468,
-              "label_zh": "向右看齊：左邊立正不動的是引導翼（右方隊員）。Up! 右手向橫提升至肩膊平、手背向天，頭同時轉右 90 度望向該隊員；Move! 用碎步橫移就位，直至拳頭與他相距一隻手位",
-              "label_en": "Right dress: the statue standing fast on the left is the directing flank — the scout on your right. On “Up!” the right arm rises sideways to shoulder level, back of the hand up, and the head turns 90 degrees right toward him; on “Move!” small shuffling steps close the gap until the fist is one hand-space from his shoulder"
+              "hold_ms": 650,
+              "label_zh": "右看齊：Up! 右手向橫提升至肩膊平、手背向天，頭同時轉右 90 度望向右方隊員",
+              "label_en": "Right dress: on “Up!” the right arm rises sideways to shoulder level, back of the hand up, and the head turns 90 degrees right toward the scout on the right"
             },
             {
               "img": "img/quest/drill/movements/seq/right-dress/f02.webp",
-              "hold_ms": 298
+              "hold_ms": 1000,
+              "label_zh": "Two, Three, Move! 開始用碎步向左移",
+              "label_en": "“Two, Three, Move!” — start shuffling to the left"
             },
             {
               "img": "img/quest/drill/movements/seq/right-dress/f03.webp",
-              "hold_ms": 383
+              "hold_ms": 220,
+              "label_zh": "碎步左移一小步",
+              "label_en": "Shuffle a small step left"
             },
             {
               "img": "img/quest/drill/movements/seq/right-dress/f04.webp",
-              "hold_ms": 851
+              "hold_ms": 220,
+              "label_zh": "再碎步左移",
+              "label_en": "Shuffle left again"
+            },
+            {
+              "img": "img/quest/drill/movements/seq/right-dress/f05.webp",
+              "hold_ms": 500,
+              "label_zh": "左移就位，拳頭掂到右方隊員膊頭",
+              "label_en": "In position, fist touching the shoulder of the scout on the right"
+            },
+            {
+              "img": "img/quest/drill/movements/seq/right-dress/f06.webp",
+              "hold_ms": 1000,
+              "label_zh": "Commander: Eyes front — 望返正前方",
+              "label_en": "Commander: “Eyes front” — face back to the front"
+            },
+            {
+              "img": "img/quest/drill/movements/seq/right-dress/f07.webp",
+              "hold_ms": 1000,
+              "label_zh": "Down — 放下右手，回復立正",
+              "label_en": "“Down” — lower the right arm and return to Attention"
             }
           ]
         }
