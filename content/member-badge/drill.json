@@ -772,29 +772,29 @@
           "animation": [
             {
               "img": "img/quest/drill/movements/seq/pace-left/f01.webp",
-              "hold_ms": 630,
+              "hold_ms": 660,
               "label_zh": "左移一步：左腳橫移 300 毫米，右腳靠攏，回復立正",
               "label_en": "One pace left: left foot 300 mm sideways, right foot closes — back at Alert"
             },
             {
               "img": "img/quest/drill/movements/seq/pace-left/f02.webp",
-              "hold_ms": 280
+              "hold_ms": 300
             },
             {
               "img": "img/quest/drill/movements/seq/pace-left/f03.webp",
-              "hold_ms": 430
+              "hold_ms": 450
             },
             {
               "img": "img/quest/drill/movements/seq/pace-left/f04.webp",
-              "hold_ms": 430
+              "hold_ms": 410
             },
             {
               "img": "img/quest/drill/movements/seq/pace-left/f05.webp",
-              "hold_ms": 280
+              "hold_ms": 340
             },
             {
               "img": "img/quest/drill/movements/seq/pace-left/f06.webp",
-              "hold_ms": 830
+              "hold_ms": 840
             }
           ],
           "img": "img/quest/drill/manual/p043-side-pace.jpg",
