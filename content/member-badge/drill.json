@@ -951,37 +951,25 @@
           "animation": [
             {
               "img": "img/quest/drill/movements/seq/quick-march/f01.webp",
-              "hold_ms": 260,
+              "hold_ms": 500,
               "label_zh": "開步走：左腳踏前 750 毫米，雙臂前後自然擺動、握拳，身軀挺直，每分鐘 116 步",
               "label_en": "Quick march: the left foot steps forward 750 mm, arms swing in opposition from the shoulder with fists clenched, body upright — 116 steps to the minute"
             },
             {
               "img": "img/quest/drill/movements/seq/quick-march/f02.webp",
-              "hold_ms": 250
+              "hold_ms": 500
             },
             {
               "img": "img/quest/drill/movements/seq/quick-march/f03.webp",
-              "hold_ms": 260
+              "hold_ms": 500
             },
             {
               "img": "img/quest/drill/movements/seq/quick-march/f04.webp",
-              "hold_ms": 250
+              "hold_ms": 500
             },
             {
               "img": "img/quest/drill/movements/seq/quick-march/f05.webp",
-              "hold_ms": 260
-            },
-            {
-              "img": "img/quest/drill/movements/seq/quick-march/f06.webp",
-              "hold_ms": 250
-            },
-            {
-              "img": "img/quest/drill/movements/seq/quick-march/f07.webp",
-              "hold_ms": 260
-            },
-            {
-              "img": "img/quest/drill/movements/seq/quick-march/f08.webp",
-              "hold_ms": 250
+              "hold_ms": 500
             }
           ]
         },
