@@ -470,7 +470,20 @@ def test_picking_a_photo_previews_it_with_a_way_to_cancel(store, new_scout):
     page = new_scout.get("/profile").get_data(as_text=True)
     assert "data-card-photo-preview-box" in page and "data-card-photo-preview" in page
     assert "data-card-photo-cancel" in page and "取消，不上載這張" in page
-    assert "先看預覽" in page and "createObjectURL" in page
+    assert "先調好再上載" in page and "createObjectURL" in page
+
+
+def test_the_photo_preview_is_a_crop_editor(store, new_scout):
+    """The preview doubles as an editor: drag to reposition the photo,
+    a slider to zoom, a reset — and only the framed square leaves the
+    browser (canvas crop), so the face lands where the scout put it."""
+    _complete(new_scout)
+    page = new_scout.get("/profile").get_data(as_text=True)
+    assert "data-crop-stage" in page and "data-crop-zoom" in page
+    assert "data-crop-reset" in page and "photo-crop-guides" in page
+    # the crop happens client-side before the upload
+    assert "toBlob" in page and "drawImage" in page
+    assert "pointerdown" in page and "X-Requested-With" in page
 
 
 def test_an_uploaded_photo_waits_for_a_leader_then_lands_on_my_card(store, new_scout, leader_client, app):
