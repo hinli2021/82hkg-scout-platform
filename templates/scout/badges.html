@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 {% from 'partials/macros.html' import empty_state, quest_node, ring, streak_chip with context %}
-{% block title %}{{ L('獎章', 'Awards') }}{% endblock %}
+{% block title %}{{ L('進度性獎章', 'Progressive awards') }}{% endblock %}
 {% block hud_chips %}
   <span class="chip brass">🎖 {{ stats.badges_done }} {{ L('個獎章', 'badges') }}</span>
   <span class="chip">{{ L('任務', 'Tasks') }} {{ overall.tasks_done }}/{{ overall.tasks_total }}</span>
@@ -9,8 +9,8 @@
 {% block content %}
 <div class="page-head">
   <div>
-    <div class="crumbs"><a href="{{ url_for('scout_routes.home') }}">{{ L('主頁', 'Home') }}</a><span class="breadcrumb-arrow">›</span><a href="{{ url_for('scout_routes.assessment_hub') }}">{{ L('考核', 'Assessments') }}</a><span class="breadcrumb-arrow">›</span>{{ L('獎章', 'Awards') }}</div>
-    <h1 style="margin:0">🎖 {{ L('獎章', 'Awards') }}</h1>
+    <div class="crumbs"><a href="{{ url_for('scout_routes.home') }}">{{ L('主頁', 'Home') }}</a><span class="breadcrumb-arrow">›</span><a href="{{ url_for('scout_routes.assessment_hub') }}">{{ L('獎章', 'Badges') }}</a><span class="breadcrumb-arrow">›</span>{{ L('進度性獎章', 'Progressive awards') }}</div>
+    <h1 style="margin:0">🎖 {{ L('進度性獎章', 'Progressive awards') }}</h1>
     <p class="muted small" style="margin:0">{{ L('按次序完成進度性獎章；會員章須完成五個區域的五個遊戲。', 'Work through the progressive awards in order; the Membership Badge requires all five area games.') }}</p>
   </div>
   {{ ring(overall.percent, 96, sub=L('總進度', 'Overall')) }}

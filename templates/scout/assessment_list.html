@@ -8,11 +8,11 @@
 {% block content %}
 <div class="page-head">
   <div>
-    <div class="crumbs"><a href="{{ url_for('scout_routes.home') }}">{{ L('主頁', 'Home') }}</a><span class="breadcrumb-arrow">›</span><a href="{{ url_for('scout_routes.assessment_hub') }}">{{ L('考核', 'Assessments') }}</a><span class="breadcrumb-arrow">›</span>{{ L(page_title_zh, page_title_en) }}</div>
+    <div class="crumbs"><a href="{{ url_for('scout_routes.home') }}">{{ L('主頁', 'Home') }}</a><span class="breadcrumb-arrow">›</span><a href="{{ url_for('scout_routes.assessment_hub') }}">{{ L('獎章', 'Badges') }}</a><span class="breadcrumb-arrow">›</span>{{ L(page_title_zh, page_title_en) }}</div>
     <h1 style="margin:0">{{ page_emoji }} {{ L(page_title_zh, page_title_en) }}</h1>
     <p class="muted small" style="margin:0">{{ L(page_description_zh, page_description_en) }}</p>
   </div>
-  <a class="btn ghost" href="{{ url_for('scout_routes.assessment_hub') }}">← {{ L('返回考核', 'Back to assessments') }}</a>
+  <a class="btn ghost" href="{{ url_for('scout_routes.assessment_hub') }}">← {{ L('返回獎章', 'Back to badges') }}</a>
 </div>
 
 {% if items %}
