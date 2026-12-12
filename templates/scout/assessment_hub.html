@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+{% from 'partials/macros.html' import streak_chip with context %}
+{% block title %}{{ L('考核', 'Assessments') }}{% endblock %}
+{% block hud_chips %}
+  <span class="chip brass">🎖 {{ stats.badges_done }} {{ L('個獎章', 'badges') }}</span>
+  <span class="chip">{{ L('進度', 'Progress') }} {{ overall.percent }}%</span>
+  {{ streak_chip(stats.streak_current) }}
+{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="crumbs"><a href="{{ url_for('scout_routes.home') }}">{{ L('主頁', 'Home') }}</a><span class="breadcrumb-arrow">›</span>{{ L('考核', 'Assessments') }}</div>
+    <h1 style="margin:0">🧭 {{ L('考核', 'Assessments') }}</h1>
+    <p class="muted small" style="margin:0">{{ L('選擇要查看的考核類別。', 'Choose an assessment category to view.') }}</p>
+  </div>
+</div>
+
+<nav class="assessment-hub-grid" aria-label="{{ L('考核類別', 'Assessment categories') }}">
+  <a class="card pad-lg assessment-hub-card" href="{{ url_for('scout_routes.badges') }}" data-assessment-destination="awards">
+    <div class="assessment-hub-card-top">
+      <span class="assessment-hub-icon">🎖️</span>
+      <span class="chip brass">{{ stats.badges_done }}/{{ badges | length }}</span>
+    </div>
+    <h2>{{ L('獎章', 'Awards') }}</h2>
+    <p class="muted small">{{ L('進度性獎章路線圖與各項任務進度。', 'Progressive-award trail and task progress.') }}</p>
+    <span class="assessment-hub-cta">{{ L('查看獎章', 'View awards') }} <span aria-hidden="true">→</span></span>
+  </a>
+
+  <a class="card pad-lg assessment-hub-card" href="{{ url_for('scout_routes.specialty_badges') }}" data-assessment-destination="specialty">
+    <div class="assessment-hub-card-top">
+      <span class="assessment-hub-icon">🏅</span>
+      <span class="chip brass">{{ specialty_done }}/{{ specialty_items | length }}</span>
+    </div>
+    <h2>{{ L('專科徽章', 'Proficiency badges') }}</h2>
+    <p class="muted small">{{ L('逐項查看專科徽章要求，完成後提交給領袖批核。', 'Review each badge checklist and submit it to a leader when complete.') }}</p>
+    <span class="assessment-hub-cta">{{ L('查看專科徽章', 'View proficiency badges') }} <span aria-hidden="true">→</span></span>
+  </a>
+
+  <a class="card pad-lg assessment-hub-card" href="{{ url_for('scout_routes.other_assessments') }}" data-assessment-destination="other">
+    <div class="assessment-hub-card-top">
+      <span class="assessment-hub-icon">📋</span>
+      <span class="chip">{{ other_done }}/{{ other_assessments | length }}</span>
+    </div>
+    <h2>{{ L('其他考核', 'Other assessments') }}</h2>
+    <p class="muted small">{{ L('團內新增的其他考核項目及要求清單。', 'Other assessment items and checklists added by your leaders.') }}</p>
+    <span class="assessment-hub-cta">{{ L('查看其他考核', 'View other assessments') }} <span aria-hidden="true">→</span></span>
+  </a>
+</nav>
+{% endblock %}

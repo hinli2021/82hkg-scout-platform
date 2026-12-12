@@ -5,10 +5,10 @@
 <div class="page-head">
   <div>
     <h1 style="margin:0">✅ {{ L('審批提交', 'Review submissions') }}</h1>
-    <p class="muted small" style="margin:0">{{ L('核實相片、反思與簽核；小測驗與清單會自動完成。', 'Verify photos, reflections and sign-offs — quizzes and checklists finish themselves.') }}</p>
+    <p class="muted small" style="margin:0">{{ L('核實提交、專科徽章及其他考核清單，並處理待簽核項目。', 'Review submissions, specialty badge checklists and other assessment items.') }}</p>
   </div>
   <div class="tabs" style="border:0; margin:0">
-    <a class="{{ 'on' if not request.args.get('status') or request.args.get('status') == 'pending' else '' }}" href="{{ url_for('leader_routes.review') }}">{{ L('待審批', 'Waiting') }} ({{ pending | length }})</a>
+    <a class="{{ 'on' if not request.args.get('status') or request.args.get('status') == 'pending' else '' }}" href="{{ url_for('leader_routes.review') }}">{{ L('待審批', 'Waiting') }} ({{ (pending | length) + (assessment_pending | length) }})</a>
     <a class="{{ 'on' if request.args.get('status') == 'decided' else '' }}" href="{{ url_for('leader_routes.review', status='decided') }}">{{ L('已處理', 'Handled') }}</a>
   </div>
 </div>
@@ -50,7 +50,70 @@
   </div>
 {% endif %}
 
+{% if request.args.get('status') != 'decided' and assessment_pending %}
+  <div class="section-title">
+    <h2>🧭 {{ L('專科徽章及其他考核待審批', 'Assessment checklists waiting for review') }}</h2>
+    <span class="count">{{ assessment_pending | length }}</span>
+  </div>
+  <div class="stack" style="margin-bottom:1rem">
+    {% for row in assessment_pending %}
+      <div class="review-card">
+        <div class="review-head">
+          <span style="font-size:1.5rem">{{ row.who.get('avatar', '🦊') }}</span>
+          <div class="grow">
+            <strong>{{ name_of(row.who) }}</strong>
+            <div class="small muted">
+              {{ L(patrol_label(row.who.get('patrol', '')).zh, patrol_label(row.who.get('patrol', '')).en) }} ·
+              {{ L(row.item.get('title_zh', '已封存項目'), row.item.get('title_en', 'Archived item')) }} ·
+              {{ (row.submitted_at or '')[:16].replace('T', ' ') }}
+            </div>
+          </div>
+          <span class="chip warn">⏳ {{ L('待考核', 'Waiting') }}</span>
+        </div>
+        <div class="review-body">
+          <div class="small muted">{{ L('童軍提交的要求清單：', 'Submitted checklist:') }}</div>
+          <ul class="small" style="margin:.25rem 0 .5rem 1.2rem">
+            {% for criterion in row.criteria %}
+              <li>{{ '✓ ' if criterion.checked else '○ ' }}{{ L(criterion.zh, criterion.en) }}</li>
+            {% endfor %}
+          </ul>
+          {% if row.notes %}
+            <div class="small"><strong>{{ L('童軍備註：', 'Scout note:') }}</strong> {{ row.notes }}</div>
+          {% endif %}
+        </div>
+        <form method="post" action="{{ url_for('leader_routes.review_assessment', record_id=row.id) }}" style="margin-top:.7rem">
+          <label class="field"><span>{{ L('評語（可選；退回時建議說明原因）', 'Comment (optional; explain why if returning)') }}</span>
+            <input type="text" name="comment" maxlength="1000"></label>
+          <div class="form-actions">
+            <button class="btn primary" type="submit" name="action" value="approve">✅ {{ L('批准', 'Approve') }}</button>
+            <button class="btn danger" type="submit" name="action" value="reject">↩ {{ L('退回重做', 'Return for revision') }}</button>
+          </div>
+        </form>
+      </div>
+    {% endfor %}
+  </div>
+{% endif %}
+
 {% if request.args.get('status') == 'decided' %}
+  {% if assessment_decided %}
+    <div class="section-title"><h2>🧭 {{ L('專科徽章及其他考核', 'Specialty badges & other assessments') }}</h2></div>
+    <div class="stack" style="margin-bottom:1rem">
+      {% for row in assessment_decided %}
+        <div class="review-card">
+          <div class="review-head">
+            <span style="font-size:1.5rem">{{ row.who.get('avatar', '🦊') }}</span>
+            <div class="grow">
+              <strong>{{ name_of(row.who) }}</strong>
+              <div class="small muted">{{ L(row.item.get('title_zh', ''), row.item.get('title_en', '')) }} · {{ (row.decided_at or '')[:16].replace('T', ' ') }}</div>
+            </div>
+            <span class="chip {{ 'ok' if row.status == 'completed' else 'danger' }}">{{ L('已批准', 'Approved') if row.status == 'completed' else L('已退回', 'Returned') }}</span>
+          </div>
+          {% if row.leader_comment %}<div class="review-body small">{{ L('評語：', 'Comment: ') }}{{ row.leader_comment }}</div>{% endif %}
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+  {% if decided or not assessment_decided %}
   <div class="card">
     {% if decided %}
       <ul class="tl">
@@ -70,10 +133,11 @@
           </li>
         {% endfor %}
       </ul>
-    {% else %}
+    {% elif not assessment_decided %}
       {{ empty_state('🗂️', '還沒有處理過的提交。', 'Nothing handled yet.') }}
     {% endif %}
   </div>
+  {% endif %}
 {% else %}
   <div id="review-queue" class="stack">
     {% if pending %}
@@ -169,7 +233,7 @@
           </form>
         </div>
       {% endfor %}
-    {% else %}
+    {% elif not assessment_pending and not card_photos %}
       <div class="card center muted">{{ L('沒有待審批的提交 ✓', 'Nothing waiting — all caught up ✓') }}</div>
     {% endif %}
   </div>

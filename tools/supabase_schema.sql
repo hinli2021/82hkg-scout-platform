@@ -60,6 +60,23 @@ create table if not exists public.progress_records (
 );
 alter table public.progress_records enable row level security;
 
+-- Separate catalogue and review history for 專科徽章 / 其他考核項目.
+create table if not exists public.assessment_items (
+  seq bigint generated always as identity,
+  key text primary key,
+  data jsonb not null,
+  updated_at timestamptz not null default now()
+);
+alter table public.assessment_items enable row level security;
+
+create table if not exists public.assessment_records (
+  seq bigint generated always as identity,
+  key text primary key,
+  data jsonb not null,
+  updated_at timestamptz not null default now()
+);
+alter table public.assessment_records enable row level security;
+
 create table if not exists public.badge_awards (
   seq bigint generated always as identity,
   key text primary key,

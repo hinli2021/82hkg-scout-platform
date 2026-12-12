@@ -18,6 +18,10 @@ import json
 from flask import Blueprint, Response, abort, flash, g, redirect, render_template, request, url_for
 
 from .. import mailer
+from ..assessments import (catalog as assessment_catalog,
+                           criteria_text as assessment_criteria_text,
+                           item_from_form as assessment_item_from_form,
+                           submission_criteria as assessment_submission_criteria)
 from ..auth import create_reset_token, leader_required, public_user, reset_password as clear_password
 from ..content import (cave_adventure, drill_manual, item4_meta, item4_questions,
                        member_badge_guide, river_adventure)
@@ -85,6 +89,9 @@ def _overview_context() -> dict:
     records = st.list("progress_records")
     resets = st.list("password_reset_requests")
     pending = [r for r in records if r.get("status") in REVIEW_STATUSES]
+    assessment_pending_count = sum(1 for row in st.list("assessment_records")
+                                   if row.get("status") == "pending")
+    pending_count = len(pending) + assessment_pending_count
     badges = st.list("badges")
     tasks = st.list("tasks")
     awards = st.list("badge_awards")
@@ -120,7 +127,7 @@ def _overview_context() -> dict:
         "counts": {
             "scouts": len(scouts), "badges": len([b for b in badges if b.get("status") == "published"]),
             "tasks": len([t for t in tasks if t.get("status") == "published"]),
-            "pending": len(pending), "awards": len(awards),
+            "pending": pending_count, "awards": len(awards),
             "resets": len([r for r in resets if r.get("status") == "pending"]),
             "feedback": len([r for r in st.list("feedback") if r.get("status") == "new"]),
             "drafts": len([b for b in badges if b.get("status") != "published"]),
@@ -131,7 +138,7 @@ def _overview_context() -> dict:
         "reset_requests": [r for r in resets if r.get("status") == "pending"],
         "quick_actions": [
             {"emoji": "✅", "zh": "審批提交", "en": "Review submissions", "endpoint": "leader_routes.review",
-             "badge": len(pending)},
+             "badge": pending_count},
             {"emoji": "🔑", "zh": "重設密碼申請", "en": "Password requests", "endpoint": "leader_routes.accounts",
              "badge": len([r for r in resets if r.get("status") == "pending"])},
             {"emoji": "➕", "zh": "新增獎章任務", "en": "Add badge / task", "endpoint": "leader_routes.content"},
@@ -175,7 +182,14 @@ def _content_context() -> dict:
                 and t["code"] not in reference_codes and codes.count(t["code"]) == 1
                 and (t["id"] not in played_ids or t["code"] in assigned_codes)
             ]
+    assessment_items = assessment_catalog(st, include_unpublished=True, include_archived=True)
+    for item in assessment_items:
+        item["_criteria_zh"] = assessment_criteria_text(item, "zh")
+        item["_criteria_en"] = assessment_criteria_text(item, "en")
     return {"badges": badges, "task_types": TASK_TYPES, "settings": settings,
+            "assessment_items": assessment_items,
+            "specialty_items": [row for row in assessment_items if row.get("category") == "specialty"],
+            "other_assessments": [row for row in assessment_items if row.get("category") == "other"],
             "next_order": len(badges) + 1}
 
 
@@ -279,6 +293,47 @@ def content():
         context["repair_notice"] = ("；".join(parts_zh) or "沒有缺少的項目，一切照舊",
                                     "；".join(parts_en) or "nothing was missing — nothing changed")
     return render_template("leader/content.html", **context)
+
+
+def _assessment_form_error(message: str):
+    if wants_json():
+        return fail(400, "assessment_form", message, message)
+    flash(message, "error")
+    return redirect(url_for("leader_routes.content"))
+
+
+@leader_routes.post("/leader/content/assessments")
+@leader_required
+def create_assessment_item():
+    st = store()
+    try:
+        body = assessment_item_from_form(request.form)
+    except ValueError as exc:
+        return _assessment_form_error(str(exc))
+    now = now_iso()
+    record = st.insert("assessment_items", {**body, "created_at": now})
+    audit(g.user, "create_assessment_item", "assessment_items", record["id"],
+          {"category": record.get("category")})
+    return _done("已新增考核項目", "Assessment item added", "leader_routes.content")
+
+
+@leader_routes.post("/leader/content/assessments/<item_id>")
+@leader_required
+def update_assessment_item(item_id: str):
+    st = store()
+    existing = st.get("assessment_items", item_id)
+    if not existing:
+        abort(404)
+    try:
+        body = assessment_item_from_form(request.form, existing=existing)
+    except ValueError as exc:
+        return _assessment_form_error(str(exc))
+    record = st.update("assessment_items", item_id, body)
+    if not record:
+        abort(404)
+    audit(g.user, "update_assessment_item", "assessment_items", item_id,
+          {"category": record.get("category"), "status": record.get("status")})
+    return _done("已儲存考核項目", "Assessment item saved", "leader_routes.content")
 
 
 @leader_routes.post("/leader/content/badges")
@@ -991,7 +1046,36 @@ def review():
                    for row in st.list("profiles")
                    if row.get("card_photo_status") == "pending" and row.get("card_photo_url")]
     card_photos.sort(key=lambda item: str(item["profile"].get("card_photo_uploaded_at") or ""))
+
+    assessment_items = {row["id"]: row for row in assessment_catalog(
+        st, include_unpublished=True, include_archived=True)}
+    assessment_records = st.list("assessment_records")
+
+    def decorate_assessments(rows):
+        out = []
+        for row in rows:
+            checked = set(str(value) for value in _as_list(row.get("checklist_json")))
+            criteria = assessment_submission_criteria(row)
+            out.append({
+                **row,
+                "who": users.get(row.get("user_id"), {}),
+                "item": assessment_items.get(row.get("item_id"), {}),
+                "criteria": [{**criterion, "checked": criterion["id"] in checked}
+                             for criterion in criteria],
+            })
+        return out
+
+    assessment_pending = decorate_assessments(sorted(
+        [row for row in assessment_records if row.get("status") == "pending"],
+        key=lambda row: str(row.get("submitted_at") or "")))
+    assessment_decided = decorate_assessments(sorted(
+        [row for row in assessment_records if row.get("status") in ("completed", "rejected")
+         and row.get("decided_by")],
+        key=lambda row: str(row.get("decided_at") or row.get("submitted_at") or ""),
+        reverse=True)[:30])
     return render_template("leader/review.html", pending=pending, decided=decided,
+                           assessment_pending=assessment_pending,
+                           assessment_decided=assessment_decided,
                            card_photos=card_photos,
                            filter_status=request.args.get("status", "pending"))
 
@@ -1008,6 +1092,37 @@ def _as_list(value):
         except json.JSONDecodeError:
             return []
     return []
+
+
+@leader_routes.post("/leader/review/assessments/<record_id>")
+@leader_required
+def review_assessment(record_id: str):
+    """Approve or return a specialty / custom assessment submission."""
+    st = store()
+    record = st.get("assessment_records", record_id)
+    if not record:
+        return fail(404, "not_found", "找不到考核提交", "Assessment submission not found")
+    if record.get("status") != "pending":
+        return fail(409, "already_decided", "這項提交已經處理過。",
+                    "This submission has already been handled.")
+    body = request.get_json(silent=True) or request.form.to_dict() or {}
+    action = str(body.get("action") or "")
+    if action not in ("approve", "reject"):
+        return fail(400, "bad_action", "無效的動作", "Invalid action")
+    comment = str(body.get("comment") or "").strip()
+    if len(comment) > 1000:
+        return fail(400, "comment_long", "評語不可超過 1,000 字。",
+                    "Comments must be 1,000 characters or fewer.")
+    status = "completed" if action == "approve" else "rejected"
+    st.update("assessment_records", record_id, {
+        "status": status, "leader_comment": comment,
+        "decided_at": now_iso(), "decided_by": g.user["id"],
+    })
+    audit(g.user, f"assessment_{action}", "assessment_records", record_id,
+          {"item_id": record.get("item_id"), "user_id": record.get("user_id"), "comment": comment})
+    message = "已批准這項考核。" if action == "approve" else "已退回考核，童軍可以按評語重交。"
+    english = "Assessment approved." if action == "approve" else "Returned — the scout can revise and resubmit."
+    return _done(message, english, "leader_routes.review")
 
 
 @leader_routes.post("/leader/card-photos/<user_id>")

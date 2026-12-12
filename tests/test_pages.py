@@ -13,7 +13,8 @@ import pytest
 from scout import engine
 
 
-SCOUT_PAGES = ["/home", "/badges", "/rewards", "/profile", "/leaderboard"]
+SCOUT_PAGES = ["/home", "/assessments", "/badges", "/assessments/specialty",
+               "/assessments/other", "/rewards", "/profile", "/leaderboard"]
 LEADER_PAGES = ["/leader", "/leader/content", "/leader/review", "/leader/accounts",
                 "/leader/announcements", "/leader/rewards", "/leader/settings", "/leader/audit"]
 
@@ -622,7 +623,7 @@ def test_language_switch_keeps_the_same_page(scout_client):
     response = scout_client.get("/set-language/en?next=/badges")
     assert response.status_code == 302
     assert urllib.parse.urlsplit(response.headers["Location"]).path == "/badges"
-    assert "Badges" in scout_client.get("/badges").get_data(as_text=True)
+    assert "Awards" in scout_client.get("/badges").get_data(as_text=True)
 
 
 # ── the optional extras start hidden ──────────────────────────────────────
