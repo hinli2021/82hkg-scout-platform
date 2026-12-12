@@ -48,7 +48,7 @@
         {% if user.role == 'scout' %}
           {% set nav = [
             ('scout_routes.home', '🏠', '主頁', 'Home'),
-            ('scout_routes.assessment_hub', '🧭', '考核', 'Assessments'),
+            ('scout_routes.assessment_hub', '🎖', '獎章', 'Badges'),
             ('daily_routes.daily_page', '🎲', '每日挑戰', 'Daily')
           ] + ([('gacha_routes.page', '🃏', '抽卡', 'Cards')] if flags.get('gacha', True) else [])
             + [('feedback_routes.page', '💡', '意見箱', 'Feedback')]

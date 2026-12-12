@@ -42,7 +42,8 @@ def test_assessment_hub_has_three_doors_and_keeps_the_award_ladder_separate(
     response = scout_client.get("/assessments")
     assert response.status_code == 200
     hub = response.get_data(as_text=True)
-    assert "考核" in hub and 'data-assessment-destination="awards"' in hub
+    assert "獎章" in hub and 'data-assessment-destination="awards"' in hub
+    assert "進度性獎章" in hub
     assert 'data-assessment-destination="specialty"' in hub
     assert 'data-assessment-destination="other"' in hub
     assert 'href="/badges' in hub

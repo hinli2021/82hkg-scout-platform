@@ -623,7 +623,7 @@ def test_language_switch_keeps_the_same_page(scout_client):
     response = scout_client.get("/set-language/en?next=/badges")
     assert response.status_code == 302
     assert urllib.parse.urlsplit(response.headers["Location"]).path == "/badges"
-    assert "Awards" in scout_client.get("/badges").get_data(as_text=True)
+    assert "Progressive awards" in scout_client.get("/badges").get_data(as_text=True)
 
 
 # ── the optional extras start hidden ──────────────────────────────────────

@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 {% from 'partials/macros.html' import streak_chip with context %}
-{% block title %}{{ L('考核', 'Assessments') }}{% endblock %}
+{% block title %}{{ L('獎章', 'Badges') }}{% endblock %}
 {% block hud_chips %}
   <span class="chip brass">🎖 {{ stats.badges_done }} {{ L('個獎章', 'badges') }}</span>
   <span class="chip">{{ L('進度', 'Progress') }} {{ overall.percent }}%</span>
@@ -9,21 +9,21 @@
 {% block content %}
 <div class="page-head">
   <div>
-    <div class="crumbs"><a href="{{ url_for('scout_routes.home') }}">{{ L('主頁', 'Home') }}</a><span class="breadcrumb-arrow">›</span>{{ L('考核', 'Assessments') }}</div>
-    <h1 style="margin:0">🧭 {{ L('考核', 'Assessments') }}</h1>
-    <p class="muted small" style="margin:0">{{ L('選擇要查看的考核類別。', 'Choose an assessment category to view.') }}</p>
+    <div class="crumbs"><a href="{{ url_for('scout_routes.home') }}">{{ L('主頁', 'Home') }}</a><span class="breadcrumb-arrow">›</span>{{ L('獎章', 'Badges') }}</div>
+    <h1 style="margin:0">🎖 {{ L('獎章', 'Badges') }}</h1>
+    <p class="muted small" style="margin:0">{{ L('選擇要查看的獎章類別。', 'Choose a badge category to view.') }}</p>
   </div>
 </div>
 
-<nav class="assessment-hub-grid" aria-label="{{ L('考核類別', 'Assessment categories') }}">
+<nav class="assessment-hub-grid" aria-label="{{ L('獎章類別', 'Badge categories') }}">
   <a class="card pad-lg assessment-hub-card" href="{{ url_for('scout_routes.badges') }}" data-assessment-destination="awards">
     <div class="assessment-hub-card-top">
       <span class="assessment-hub-icon">🎖️</span>
       <span class="chip brass">{{ stats.badges_done }}/{{ badges | length }}</span>
     </div>
-    <h2>{{ L('獎章', 'Awards') }}</h2>
+    <h2>{{ L('進度性獎章', 'Progressive awards') }}</h2>
     <p class="muted small">{{ L('進度性獎章路線圖與各項任務進度。', 'Progressive-award trail and task progress.') }}</p>
-    <span class="assessment-hub-cta">{{ L('查看獎章', 'View awards') }} <span aria-hidden="true">→</span></span>
+    <span class="assessment-hub-cta">{{ L('查看進度性獎章', 'View progressive awards') }} <span aria-hidden="true">→</span></span>
   </a>
 
   <a class="card pad-lg assessment-hub-card" href="{{ url_for('scout_routes.specialty_badges') }}" data-assessment-destination="specialty">
