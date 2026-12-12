@@ -169,7 +169,7 @@ def test_no_xp_or_levels_anywhere(scout_client):
 def test_badges_page_renders_the_journey_map(scout_client):
     page = scout_client.get("/badges").get_data(as_text=True)
     assert "quest-map" in page and "quest-node" in page
-    assert "獎章進度" in page
+    assert "獎章一覽" in page and "獎章進度" not in page
     assert page.count("node-art") >= 3
 
 

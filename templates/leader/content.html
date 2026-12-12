@@ -5,7 +5,7 @@
 <div class="page-head">
   <div>
     <h1 style="margin:0">📚 {{ L('獎章與任務', 'Awards & tasks') }}</h1>
-    <p class="muted small" style="margin:0">{{ L('現在是示範內容 — 可自由修改或刪除，換成你們的進度性獎章。', 'These are sample entries — edit or delete them and add your own awards.') }}</p>
+    <p class="muted small" style="margin:0">{{ L('管理進度性獎章、任務，以及下方獨立的專科徽章和其他考核項目。', 'Manage progressive awards and tasks, plus the separate specialty badges and other assessments below.') }}</p>
   </div>
 </div>
 
@@ -291,5 +291,116 @@
       <p class="small muted" style="margin-top:.6rem">{{ L('提示：任務的內容（題目、清單項目）在每個任務的編輯頁輸入。', 'Tip: a task’s questions and checklist items are edited inside the task.') }}</p>
     </form>
   </div>
+</div>
+
+<div class="section-title" style="margin-top:1.6rem">
+  <h2>🧭 {{ L('專科徽章與其他考核項目', 'Proficiency badges & other assessments') }}</h2>
+</div>
+<div class="card pad-lg">
+  <p class="small muted" style="margin-top:0">
+    {{ L('呢個考核區同上面的進度性獎章分開記錄。童軍逐項勾選後提交，領袖在「審批」頁批核；未填考核要求的專科徽章會顯示在童軍頁，但不可提交。',
+         'This assessment track is separate from the progressive-award ladder. Scouts tick each requirement and submit; leaders approve from Review. A specialty badge with no requirements is visible to scouts but cannot be submitted.') }}
+  </p>
+  <h3>🎖 {{ L('專科徽章', 'Proficiency badges') }} · {{ specialty_items | length }}</h3>
+  <div class="stack">
+    {% for item in specialty_items %}
+      <details class="card" style="padding:.8rem">
+        <summary style="cursor:pointer">
+          {% if item.art %}<img src="{{ url_for('static', filename='img/badges/' ~ item.art) }}" alt="" width="30" height="30" style="vertical-align:middle;object-fit:contain;background:#fff;border-radius:5px">{% else %}{{ item.emoji or '🎖️' }}{% endif %}
+          <strong>{{ item.title_zh }}</strong> <span class="small muted">{{ item.group_zh }} · {{ item.criteria | length }} {{ L('項要求', 'requirements') }}</span>
+          {% if item.status == 'published' %}<span class="chip ok">{{ L('已發佈', 'Published') }}</span>
+          {% elif item.status == 'archived' %}<span class="chip light">{{ L('已封存', 'Archived') }}</span>
+          {% else %}<span class="chip warn">{{ L('草稿', 'Draft') }}</span>{% endif %}
+        </summary>
+        <form method="post" action="{{ url_for('leader_routes.update_assessment_item', item_id=item.id) }}" style="margin-top:.75rem">
+          <input type="hidden" name="category" value="specialty">
+          <div class="form-grid">
+            <label class="field"><span>{{ L('名稱（中文）', 'Name (zh)') }}</span><input name="title_zh" required maxlength="100" value="{{ item.title_zh }}"></label>
+            <label class="field"><span>{{ L('名稱（英文）', 'Name (en)') }}</span><input name="title_en" maxlength="100" value="{{ item.title_en }}"></label>
+            <label class="field"><span>{{ L('組別（中文）', 'Group (zh)') }}</span><input name="group_zh" maxlength="80" value="{{ item.group_zh }}"></label>
+            <label class="field"><span>{{ L('組別（英文）', 'Group (en)') }}</span><input name="group_en" maxlength="80" value="{{ item.group_en }}"></label>
+            <label class="field"><span>{{ L('簡介（中文）', 'Description (zh)') }}</span><textarea name="description_zh" maxlength="2000" rows="2">{{ item.description_zh }}</textarea></label>
+            <label class="field"><span>{{ L('簡介（英文）', 'Description (en)') }}</span><textarea name="description_en" maxlength="2000" rows="2">{{ item.description_en }}</textarea></label>
+            <label class="field"><span>{{ L('考核要求（中文，每項一行）', 'Requirements (zh, one per line)') }}</span><textarea name="criteria_zh" maxlength="7200" rows="5" placeholder="{{ L('例如：能辨認常見雀鳥\n能記錄觀察日期及地點', 'e.g. Identify common birds\nRecord the date and place of observations') }}">{{ item._criteria_zh }}</textarea></label>
+            <label class="field"><span>{{ L('考核要求（英文，每項一行，可留空）', 'Requirements (en, one per line; optional)') }}</span><textarea name="criteria_en" maxlength="7200" rows="5">{{ item._criteria_en }}</textarea></label>
+            <label class="field"><span>{{ L('顯示次序', 'Display order') }}</span><input name="order_index" type="number" min="1" max="9999" value="{{ item.order_index }}"></label>
+            <label class="field"><span>{{ L('狀態', 'Status') }}</span><select name="status">
+              <option value="draft" {{ 'selected' if item.status == 'draft' }}>{{ L('草稿（童軍看不到）', 'Draft (hidden)') }}</option>
+              <option value="published" {{ 'selected' if item.status == 'published' }}>{{ L('已發佈', 'Published') }}</option>
+              <option value="archived" {{ 'selected' if item.status == 'archived' }}>{{ L('封存（童軍看不到，保留舊記錄）', 'Archived (hidden, history kept)') }}</option>
+            </select></label>
+          </div>
+          <p class="small muted">{{ L('要求中英文按行配對；英文可留空，童軍的英文介面會顯示中文。', 'Chinese and English requirements are paired by line. Leave English blank to use Chinese in the English interface.') }}</p>
+          <button class="btn primary" type="submit">{{ L('儲存徽章設定', 'Save badge') }}</button>
+        </form>
+      </details>
+    {% endfor %}
+  </div>
+
+  <div class="section-title" style="margin-top:1.2rem">
+    <h3>📋 {{ L('其他考核項目', 'Other assessment items') }} · {{ other_assessments | length }}</h3>
+  </div>
+  {% if other_assessments %}
+    <div class="stack">
+      {% for item in other_assessments %}
+        <details class="card" style="padding:.8rem">
+          <summary style="cursor:pointer"><strong>{{ item.emoji or '📋' }} {{ item.title_zh }}</strong>
+            <span class="small muted">{{ item.group_zh }} · {{ item.criteria | length }} {{ L('項要求', 'requirements') }}</span>
+            {% if item.status == 'published' %}<span class="chip ok">{{ L('已發佈', 'Published') }}</span>
+            {% elif item.status == 'archived' %}<span class="chip light">{{ L('已封存', 'Archived') }}</span>
+            {% else %}<span class="chip warn">{{ L('草稿', 'Draft') }}</span>{% endif %}
+          </summary>
+          <form method="post" action="{{ url_for('leader_routes.update_assessment_item', item_id=item.id) }}" style="margin-top:.75rem">
+            <input type="hidden" name="category" value="other">
+            <div class="form-grid">
+              <label class="field"><span>{{ L('名稱（中文）', 'Name (zh)') }}</span><input name="title_zh" required maxlength="100" value="{{ item.title_zh }}"></label>
+              <label class="field"><span>{{ L('名稱（英文）', 'Name (en)') }}</span><input name="title_en" maxlength="100" value="{{ item.title_en }}"></label>
+              <label class="field"><span>{{ L('組別／類型（中文）', 'Group / type (zh)') }}</span><input name="group_zh" maxlength="80" value="{{ item.group_zh }}"></label>
+              <label class="field"><span>{{ L('組別／類型（英文）', 'Group / type (en)') }}</span><input name="group_en" maxlength="80" value="{{ item.group_en }}"></label>
+              <label class="field"><span>{{ L('簡介（中文）', 'Description (zh)') }}</span><textarea name="description_zh" maxlength="2000" rows="2">{{ item.description_zh }}</textarea></label>
+              <label class="field"><span>{{ L('簡介（英文）', 'Description (en)') }}</span><textarea name="description_en" maxlength="2000" rows="2">{{ item.description_en }}</textarea></label>
+              <label class="field"><span>{{ L('考核要求（中文，每項一行）', 'Requirements (zh, one per line)') }}</span><textarea name="criteria_zh" maxlength="7200" rows="5">{{ item._criteria_zh }}</textarea></label>
+              <label class="field"><span>{{ L('考核要求（英文，每項一行，可留空）', 'Requirements (en, one per line; optional)') }}</span><textarea name="criteria_en" maxlength="7200" rows="5">{{ item._criteria_en }}</textarea></label>
+              <label class="field"><span>{{ L('圖示 Emoji', 'Emoji') }}</span><input name="emoji" maxlength="12" value="{{ item.emoji or '📋' }}"></label>
+              <label class="field"><span>{{ L('顯示次序', 'Display order') }}</span><input name="order_index" type="number" min="1" max="9999" value="{{ item.order_index }}"></label>
+              <label class="field"><span>{{ L('狀態', 'Status') }}</span><select name="status">
+                <option value="draft" {{ 'selected' if item.status == 'draft' }}>{{ L('草稿（童軍看不到）', 'Draft (hidden)') }}</option>
+                <option value="published" {{ 'selected' if item.status == 'published' }}>{{ L('已發佈', 'Published') }}</option>
+                <option value="archived" {{ 'selected' if item.status == 'archived' }}>{{ L('封存（童軍看不到，保留舊記錄）', 'Archived (hidden, history kept)') }}</option>
+              </select></label>
+            </div>
+            <p class="small muted">{{ L('要求中英文按行配對；英文可留空，童軍的英文介面會顯示中文。', 'Chinese and English requirements are paired by line. Leave English blank to use Chinese in the English interface.') }}</p>
+            <button class="btn primary" type="submit">{{ L('儲存考核項目', 'Save item') }}</button>
+          </form>
+        </details>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <div class="section-title" style="margin-top:1.2rem"><h3>➕ {{ L('新增考核項目', 'Add an assessment item') }}</h3></div>
+  <form class="card" method="post" action="{{ url_for('leader_routes.create_assessment_item') }}">
+    <div class="form-grid">
+      <label class="field"><span>{{ L('類別', 'Category') }}</span><select name="category">
+        <option value="other">{{ L('其他考核項目', 'Other assessment') }}</option>
+        <option value="specialty">{{ L('專科徽章', 'Proficiency badge') }}</option>
+      </select></label>
+      <label class="field"><span>{{ L('名稱（中文）', 'Name (zh)') }}</span><input name="title_zh" required maxlength="100"></label>
+      <label class="field"><span>{{ L('名稱（英文）', 'Name (en)') }}</span><input name="title_en" maxlength="100"></label>
+      <label class="field"><span>{{ L('組別／類型（中文）', 'Group / type (zh)') }}</span><input name="group_zh" maxlength="80"></label>
+      <label class="field"><span>{{ L('組別／類型（英文）', 'Group / type (en)') }}</span><input name="group_en" maxlength="80"></label>
+      <label class="field"><span>{{ L('簡介（中文）', 'Description (zh)') }}</span><textarea name="description_zh" maxlength="2000" rows="2"></textarea></label>
+      <label class="field"><span>{{ L('簡介（英文）', 'Description (en)') }}</span><textarea name="description_en" maxlength="2000" rows="2"></textarea></label>
+      <label class="field"><span>{{ L('考核要求（中文，每項一行）', 'Requirements (zh, one per line)') }}</span><textarea name="criteria_zh" maxlength="7200" rows="4"></textarea></label>
+      <label class="field"><span>{{ L('考核要求（英文，每項一行，可留空）', 'Requirements (en, one per line; optional)') }}</span><textarea name="criteria_en" maxlength="7200" rows="4"></textarea></label>
+      <label class="field"><span>{{ L('圖示 Emoji（其他項目）', 'Emoji (other items)') }}</span><input name="emoji" value="📋" maxlength="12"></label>
+      <label class="field"><span>{{ L('顯示次序', 'Display order') }}</span><input name="order_index" type="number" min="1" max="9999" value="999"></label>
+      <label class="field"><span>{{ L('狀態', 'Status') }}</span><select name="status">
+        <option value="draft">{{ L('草稿（童軍看不到）', 'Draft (hidden)') }}</option>
+        <option value="published">{{ L('已發佈', 'Published') }}</option>
+      </select></label>
+    </div>
+    <p class="small muted">{{ L('考核要求逐行輸入；未設定要求或未發佈的項目，童軍端不會開放提交。', 'Enter one requirement per line. Scouts cannot submit an item until it is published and has requirements.') }}</p>
+    <button class="btn primary" type="submit">{{ L('新增項目', 'Add item') }}</button>
+  </form>
 </div>
 {% endblock %}

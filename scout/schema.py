@@ -52,6 +52,24 @@ COLLECTIONS: dict[str, dict] = {
             "config_json", "status", "created_at", "updated_at",
         ],
     },
+    # A second assessment track, separate from the progressive-award ladder.
+    # Specialty badges are seeded from the daily badge-art catalogue; leaders
+    # may add any other assessed item without changing the standard badge flow.
+    "assessment_items": {
+        "label": "AssessmentItems",
+        "fields": [
+            "id", "category", "title_zh", "title_en", "group_zh", "group_en",
+            "description_zh", "description_en", "art", "emoji", "criteria_json",
+            "order_index", "status", "created_at", "updated_at",
+        ],
+    },
+    "assessment_records": {
+        "label": "AssessmentProgress",
+        "fields": [
+            "id", "user_id", "item_id", "criteria_snapshot_json", "checklist_json",
+            "notes", "status", "leader_comment", "submitted_at", "decided_at", "decided_by",
+        ],
+    },
     "progress_records": {
         "label": "Progress",
         "fields": [
@@ -146,6 +164,7 @@ COLLECTION_ORDER = list(COLLECTIONS.keys())
 JSON_FIELDS = {
     "guide_json",          # 會員章的完成指南（一整份結構）
     "prerequisite_badge_ids", "config_json", "answers_json", "checklist_json",
+    "criteria_json", "criteria_snapshot_json",
     "detail_json", "value_json",
     "packs_json", "owned_json", "grants_json", "last_open_json",
 }

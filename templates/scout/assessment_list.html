@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+{% from 'partials/macros.html' import empty_state, streak_chip with context %}
+{% block title %}{{ L(page_title_zh, page_title_en) }}{% endblock %}
+{% block hud_chips %}
+  <span class="chip brass">{{ done_count }}/{{ items | length }} {{ L('項已批核', 'approved') }}</span>
+  {{ streak_chip(stats.streak_current) }}
+{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="crumbs"><a href="{{ url_for('scout_routes.home') }}">{{ L('主頁', 'Home') }}</a><span class="breadcrumb-arrow">›</span><a href="{{ url_for('scout_routes.assessment_hub') }}">{{ L('考核', 'Assessments') }}</a><span class="breadcrumb-arrow">›</span>{{ L(page_title_zh, page_title_en) }}</div>
+    <h1 style="margin:0">{{ page_emoji }} {{ L(page_title_zh, page_title_en) }}</h1>
+    <p class="muted small" style="margin:0">{{ L(page_description_zh, page_description_en) }}</p>
+  </div>
+  <a class="btn ghost" href="{{ url_for('scout_routes.assessment_hub') }}">← {{ L('返回考核', 'Back to assessments') }}</a>
+</div>
+
+{% if items %}
+  <div class="stack">
+    {% for item in items %}
+      <article class="card" data-assessment-id="{{ item.id }}">
+        <div class="spread wrap">
+          <div class="row" style="gap:.7rem;align-items:center">
+            {% if item.art %}
+              <img src="{{ url_for('static', filename='img/badges/' ~ item.art) }}" alt="" width="54" height="54"
+                   style="object-fit:contain;border-radius:8px;background:#fff">
+            {% else %}<span style="font-size:1.8rem">{{ item.emoji or '📋' }}</span>{% endif %}
+            <div>
+              <strong>{{ L(item.title_zh, item.title_en) }}</strong>
+              {% if item.group_zh %}<div class="small muted">{{ L(item.group_zh, item.group_en) }}</div>{% endif %}
+              {% if item.description_zh %}<div class="small muted">{{ L(item.description_zh, item.description_en) }}</div>{% endif %}
+            </div>
+          </div>
+          {% if item.latest and item.latest.status == 'completed' %}
+            <span class="chip ok">✓ {{ L('領袖已批核', 'Approved') }}</span>
+          {% elif item.latest and item.latest.status == 'pending' %}
+            <span class="chip warn">⏳ {{ L('等候領袖批核', 'Waiting for review') }}</span>
+          {% elif item.criteria %}
+            <span class="chip light">{{ item.criteria | length }} {{ L('項要求', 'requirements') }}</span>
+          {% else %}
+            <span class="chip warn">{{ L('待領袖設定要求', 'Requirements not set yet') }}</span>
+          {% endif %}
+        </div>
+        {% if item.criteria %}
+          <details style="margin-top:.65rem">
+            <summary class="small" style="cursor:pointer">{{ L('查看要求／提交考核', 'View requirements / submit assessment') }}</summary>
+            <div class="divider"></div>
+            {% if item.latest and item.latest.status == 'rejected' and item.latest.leader_comment %}
+              <div class="alert warn">{{ L('領袖評語：', 'Leader comment: ') }}{{ item.latest.leader_comment }}</div>
+            {% endif %}
+            {% if item.latest and item.latest.status == 'pending' %}
+              <p class="small muted">{{ L('已提交清單，等候領袖核實。', 'Your checklist is submitted and waiting for a leader.') }}</p>
+            {% elif item.latest and item.latest.status == 'completed' %}
+              <p class="small ok">{{ L('已獲領袖批核，考核完成。', 'Approved by a leader — assessment complete.') }}</p>
+            {% else %}
+              <form method="post" action="{{ url_for('scout_routes.assessment_submit', item_id=item.id) }}">
+                <p class="small muted" style="margin:.1rem 0 .5rem">{{ L('請確認以下每項都已完成：', 'Confirm that you have completed every requirement:') }}</p>
+                <div class="stack" style="gap:.4rem">
+                  {% for criterion in item.criteria %}
+                    <label class="task-row" style="cursor:pointer">
+                      <input type="checkbox" name="criteria_done" value="{{ criterion.id }}" required>
+                      <span>{{ L(criterion.zh, criterion.en) }}</span>
+                    </label>
+                  {% endfor %}
+                </div>
+                <label class="field" style="margin-top:.6rem"><span>{{ L('備註（可選）', 'Notes (optional)') }}</span>
+                  <textarea name="notes" maxlength="2000" rows="2"></textarea></label>
+                <button class="btn primary" type="submit" style="margin-top:.5rem">📨 {{ L('提交考核清單', 'Submit checklist') }}</button>
+              </form>
+            {% endif %}
+          </details>
+        {% elif item.description_zh %}
+          <p class="small muted" style="margin:.6rem 0 0">{{ L('領袖尚未填寫正式考核要求。', 'The leader has not added the formal assessment requirements yet.') }}</p>
+        {% endif %}
+      </article>
+    {% endfor %}
+  </div>
+{% else %}
+  {{ empty_state(page_emoji, empty_zh, empty_en) }}
+{% endif %}
+{% endblock %}

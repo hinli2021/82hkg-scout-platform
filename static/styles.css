@@ -4968,3 +4968,25 @@ body.is-game main { padding-top: 6px; }
   .pat-name, .pat-chip { min-height: 44px; }
   .pat-chip { padding: .55rem .85rem; }
 }
+
+/* 考核 landing page: three distinct doors, responsive down to a single-column phone view. */
+.assessment-hub-grid {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .9rem;
+  align-items: stretch; margin-top: .5rem;
+}
+.assessment-hub-card {
+  color: var(--ink); text-decoration: none; display: flex; flex-direction: column;
+  min-height: 255px; transition: transform .12s ease, box-shadow .15s ease, border-color .15s ease;
+}
+.assessment-hub-card:hover { transform: translateY(-2px); border-color: var(--brass); box-shadow: var(--shadow); }
+.assessment-hub-card:focus-visible { outline: 3px solid var(--brass-dark); outline-offset: 3px; }
+.assessment-hub-card-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: .8rem; }
+.assessment-hub-icon { font-size: 2.25rem; line-height: 1; }
+.assessment-hub-card h2 { margin: 0 0 .45rem; }
+.assessment-hub-card p { flex: 1; margin: 0 0 1rem; }
+.assessment-hub-cta { color: var(--green-700); font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
+@media (max-width: 900px) { .assessment-hub-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) {
+  .assessment-hub-grid { grid-template-columns: 1fr; }
+  .assessment-hub-card { min-height: 0; }
+}
