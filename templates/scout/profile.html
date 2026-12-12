@@ -152,44 +152,192 @@
       {{ L('請上載一張你本人的真人相片，而且要清楚見到你的樣子。不要上載卡通、AI 生成圖、風景或別人的相片。相片會先由領袖批准，批准後才顯示在個人卡上；換上新相片也要重新批准。',
            'Upload a real-life photo of yourself, with your face clearly visible. No cartoons, AI pictures, scenery or photos of someone else. A leader approves it first — only then does it appear on your card, and a replacement needs approving again.') }}
     </p>
-    <div data-card-photo-preview-box hidden style="text-align:center">
-      <img data-card-photo-preview alt="{{ L('你選的相片預覽', 'Preview of the photo you picked') }}"
-           style="width:180px; height:180px; object-fit:cover; border-radius:10px; border:3px solid #d9b23a; background:#fff8e6">
-      <p class="chip warn" style="margin:0">👀 {{ L('先看預覽：是你本人、清楚見到你的樣子嗎？相片會這樣填滿卡上的人像框。沒問題才按「上載相片」。', 'Preview first: is it really you, face clearly visible? The photo will fill the card portrait like this. Only press “Upload photo” when it looks right.') }}</p>
-      <button class="btn" type="button" data-card-photo-cancel>✕ {{ L('取消，不上載這張', 'Cancel — don’t upload this one') }}</button>
-    </div>
     <form method="post" action="{{ url_for('profile_routes.card_photo_upload') }}"
-          enctype="multipart/form-data" class="row wrap"
-          style="gap:.5rem; justify-content:center; align-items:center">
-      <input type="file" name="card_photo" accept="image/png,image/jpeg,image/webp" required>
-      <button class="btn primary" type="submit">⬆️ {{ L('上載相片', 'Upload photo') }}</button>
+          enctype="multipart/form-data" data-card-photo-form
+          data-msg-busy="{{ L('處理中…', 'Working…') }}"
+          data-msg-ok="{{ L('✔ 已上載 — 領袖批准後就會顯示在卡上。', '✔ Uploaded — it shows on the card once a leader approves.') }}"
+          data-msg-err="{{ L('✗ 上載失敗，請再試一次。', '✗ Upload failed — please try again.') }}">
+      <div class="row wrap" data-card-photo-pick
+           style="gap:.5rem; justify-content:center; align-items:center">
+        <input type="file" name="card_photo" accept="image/png,image/jpeg,image/webp" required>
+        <button class="btn primary" type="submit" data-card-photo-plain>⬆️ {{ L('上載相片', 'Upload photo') }}</button>
+      </div>
+      <div data-card-photo-preview-box hidden class="photo-crop">
+        <p class="chip warn" style="margin:0">👀 {{ L('先調好再上載：拖拉相片、用滑桿縮放，把你的樣子放喺金框入面。滿意先按「上載相片」。', 'Preview first: drag the photo and use the slider to place your face inside the gold frame. Press “Upload photo” when it looks right.') }}</p>
+        <div class="photo-crop-stage" data-crop-stage>
+          <img data-card-photo-preview data-crop-img
+               alt="{{ L('你選的相片預覽', 'Preview of the photo you picked') }}">
+          <span class="photo-crop-guides" aria-hidden="true"></span>
+        </div>
+        <label class="photo-crop-zoom">
+          <span aria-hidden="true">🔍</span>
+          <input type="range" min="1" max="3.5" step="0.01" value="1" data-crop-zoom
+                 aria-label="{{ L('縮放相片', 'Zoom the photo') }}">
+          <span aria-hidden="true">➕</span>
+        </label>
+        <p class="muted small" style="margin:0">{{ L('👆 按住相片拖拉去移動；放大縮小用滑桿。', '👆 Press and drag the photo to move it; use the slider to zoom.') }}</p>
+        <div class="row wrap photo-crop-actions">
+          <button class="btn" type="button" data-crop-reset>⟲ {{ L('重設', 'Reset') }}</button>
+          <button class="btn ghost" type="button" data-card-photo-cancel>✕ {{ L('取消，不上載這張', 'Cancel — don’t upload this one') }}</button>
+          <button class="btn primary" type="submit">⬆️ {{ L('上載相片', 'Upload photo') }}</button>
+        </div>
+        <p class="small" data-crop-msg role="status" aria-live="polite" style="margin:0; min-height:1.2em"></p>
+      </div>
     </form>
   </div>
   <script>
   (function () {
     var box = document.querySelector('[data-card-photo]');
     if (!box) return;
+    var form = box.querySelector('[data-card-photo-form]');
     var input = box.querySelector('input[name="card_photo"]');
     var wrap = box.querySelector('[data-card-photo-preview-box]');
-    var img = box.querySelector('[data-card-photo-preview]');
-    if (!input || !wrap || !img) return;
-    var cancel = box.querySelector('[data-card-photo-cancel]');
-    var url = null;
+    var stage = box.querySelector('[data-crop-stage]');
+    var img = box.querySelector('[data-crop-img]');
+    var zoom = box.querySelector('[data-crop-zoom]');
+    var plain = box.querySelector('[data-card-photo-plain]');
+    var msg = box.querySelector('[data-crop-msg]');
+    if (!form || !input || !wrap || !stage || !img || !zoom) return;
+    var cancelBtn = box.querySelector('[data-card-photo-cancel]');
+    var resetBtn = box.querySelector('[data-crop-reset]');
+    var srcUrl = null;
+    var natural = { w: 0, h: 0 };
+    var k = 1, ox = 0, oy = 0, base = 1;
+    var dragging = false, lastX = 0, lastY = 0;
+
+    function stageSize() { return stage.clientWidth || 240; }
+    function clamp() {
+      var s = stageSize();
+      ox = Math.min(0, Math.max(s - natural.w * k, ox));
+      oy = Math.min(0, Math.max(s - natural.h * k, oy));
+    }
+    function render() {
+      if (!natural.w) return;
+      clamp();
+      img.style.width = natural.w + 'px';
+      img.style.height = natural.h + 'px';
+      img.style.transform = 'translate(' + ox + 'px, ' + oy + 'px) scale(' + k + ')';
+    }
+    function fit() {
+      if (!natural.w) return;
+      var s = stageSize();
+      base = Math.max(s / natural.w, s / natural.h);
+      k = base * (parseFloat(zoom.value) || 1);
+      ox = (s - natural.w * k) / 2;
+      oy = (s - natural.h * k) / 2;
+      render();
+    }
     function clearPick() {
       input.value = '';
       wrap.hidden = true;
+      if (plain) plain.hidden = false;
+      if (msg) msg.textContent = '';
       img.removeAttribute('src');
-      if (url) { URL.revokeObjectURL(url); url = null; }
+      img.style.transform = '';
+      natural.w = natural.h = 0;
+      if (srcUrl) { URL.revokeObjectURL(srcUrl); srcUrl = null; }
     }
+
     input.addEventListener('change', function () {
       var file = input.files && input.files[0];
       if (!file) { clearPick(); return; }
-      if (url) URL.revokeObjectURL(url);
-      url = URL.createObjectURL(file);
-      img.src = url;
-      wrap.hidden = false;
+      if (srcUrl) URL.revokeObjectURL(srcUrl);
+      srcUrl = URL.createObjectURL(file);
+      if (msg) msg.textContent = '';
+      zoom.value = '1';
+      img.onload = function () {
+        natural.w = img.naturalWidth || 0;
+        natural.h = img.naturalHeight || 0;
+        if (!natural.w) { clearPick(); return; }
+        wrap.hidden = false;
+        if (plain) plain.hidden = true;
+        fit();
+      };
+      img.onerror = clearPick;
+      img.src = srcUrl;
     });
-    if (cancel) cancel.addEventListener('click', clearPick);
+
+    zoom.addEventListener('input', function () {
+      if (!natural.w) return;
+      var s = stageSize();
+      var cx = (s / 2 - ox) / k;      /* the image point under the centre */
+      var cy = (s / 2 - oy) / k;
+      k = base * (parseFloat(zoom.value) || 1);
+      ox = s / 2 - cx * k;
+      oy = s / 2 - cy * k;
+      render();
+    });
+
+    stage.addEventListener('pointerdown', function (e) {
+      if (!natural.w) return;
+      dragging = true;
+      lastX = e.clientX; lastY = e.clientY;
+      try { stage.setPointerCapture(e.pointerId); } catch (err) { /* older browsers */ }
+      stage.classList.add('is-dragging');
+      e.preventDefault();
+    });
+    stage.addEventListener('pointermove', function (e) {
+      if (!dragging) return;
+      ox += e.clientX - lastX;
+      oy += e.clientY - lastY;
+      lastX = e.clientX; lastY = e.clientY;
+      render();
+    });
+    ['pointerup', 'pointercancel'].forEach(function (evt) {
+      stage.addEventListener(evt, function () {
+        dragging = false;
+        stage.classList.remove('is-dragging');
+      });
+    });
+
+    if (resetBtn) resetBtn.addEventListener('click', function () {
+      zoom.value = '1';
+      fit();
+    });
+    if (cancelBtn) cancelBtn.addEventListener('click', clearPick);
+
+    function cropBlob() {
+      var N = 1080;                   /* square, big enough for any card size */
+      var s = stageSize();
+      var f = N / s;
+      var canvas = document.createElement('canvas');
+      canvas.width = N; canvas.height = N;
+      var ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#fff8e6';
+      ctx.fillRect(0, 0, N, N);
+      ctx.drawImage(img, ox * f, oy * f, natural.w * k * f, natural.h * k * f);
+      return new Promise(function (resolve) {
+        if (canvas.toBlob) canvas.toBlob(resolve, 'image/jpeg', 0.92);
+        else resolve(null);
+      });
+    }
+
+    form.addEventListener('submit', function (e) {
+      if (wrap.hidden || !natural.w) return;   /* plain path: no JS or cancelled */
+      e.preventDefault();
+      var busy = form.getAttribute('data-msg-busy') || '…';
+      var okMsg = form.getAttribute('data-msg-ok') || '';
+      var errMsg = form.getAttribute('data-msg-err') || '✗';
+      if (msg) msg.textContent = busy;
+      cropBlob().then(function (blob) {
+        if (!blob) throw new Error('crop_failed');
+        var fd = new FormData();
+        fd.append('card_photo', blob, 'card-crop.jpg');
+        return fetch(form.getAttribute('action'), {
+          method: 'POST',
+          body: fd,
+          headers: { 'X-Requested-With': 'fetch' }
+        });
+      }).then(function (reply) {
+        return reply.json();
+      }).then(function (data) {
+        if (!data || !data.ok) throw new Error('upload_failed');
+        if (msg) msg.textContent = okMsg;
+        setTimeout(function () { location.reload(); }, 700);
+      }).catch(function () {
+        if (msg) msg.textContent = errMsg;
+      });
+    });
   })();
   </script>
   {% endif %}

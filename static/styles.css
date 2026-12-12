@@ -4990,3 +4990,49 @@ body.is-game main { padding-top: 6px; }
   .assessment-hub-grid { grid-template-columns: 1fr; }
   .assessment-hub-card { min-height: 0; }
 }
+
+/* ── card-photo crop editor (profile →我的個人卡相片) ─────────────────────
+   The scout picks a photo, then drags and zooms it inside a gold frame
+   that stands in for the card portrait window; only the framed square is
+   uploaded. Fluid widths + pointer events keep it usable on phone,
+   tablet and laptop alike. */
+.photo-crop {
+  display: flex; flex-direction: column; align-items: center;
+  gap: .55rem; margin-top: .7rem; text-align: center;
+}
+.photo-crop-stage {
+  position: relative; overflow: hidden; touch-action: none;
+  cursor: grab; user-select: none; -webkit-user-select: none;
+  width: min(260px, 74vw); aspect-ratio: 1 / 1;
+  border: 3px solid #d9b23a; border-radius: 10px;
+  background: #fff8e6;
+  box-shadow: inset 0 0 0 2px rgba(46, 26, 8, .35), 0 4px 10px rgba(31, 18, 4, .2);
+}
+.photo-crop-stage.is-dragging { cursor: grabbing; }
+.photo-crop-stage img {
+  position: absolute; left: 0; top: 0;
+  transform-origin: 0 0; max-width: none;
+  pointer-events: none; -webkit-user-drag: none;
+}
+/* thirds guides so the face can be centred by eye */
+.photo-crop-guides {
+  position: absolute; inset: 0; pointer-events: none; opacity: .45;
+  background:
+    linear-gradient(to right, transparent 33.2%, rgba(255, 255, 255, .55) 33.4%, transparent 33.7%,
+                    transparent 66.2%, rgba(255, 255, 255, .55) 66.4%, transparent 66.7%),
+    linear-gradient(to bottom, transparent 33.2%, rgba(255, 255, 255, .55) 33.4%, transparent 33.7%,
+                    transparent 66.2%, rgba(255, 255, 255, .55) 66.4%, transparent 66.7%);
+}
+.photo-crop-zoom {
+  display: flex; align-items: center; gap: .55rem;
+  width: min(260px, 74vw); margin: .15rem 0 0;
+}
+.photo-crop-zoom input[type="range"] { flex: 1 1 auto; min-width: 0; accent-color: #b9601f; }
+.photo-crop-actions { justify-content: center; }
+@media (max-width: 420px) {
+  .photo-crop-stage, .photo-crop-zoom { width: min(260px, 86vw); }
+  .photo-crop-actions .btn { flex: 1 1 auto; }
+}
+@media (min-width: 700px) {
+  .photo-crop-stage, .photo-crop-zoom { width: 280px; }
+}
