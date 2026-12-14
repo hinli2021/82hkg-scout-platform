@@ -470,7 +470,7 @@ def test_picking_a_photo_previews_it_with_a_way_to_cancel(store, new_scout):
     page = new_scout.get("/profile").get_data(as_text=True)
     assert "data-card-photo-preview-box" in page and "data-card-photo-preview" in page
     assert "data-card-photo-cancel" in page and "取消，不上載這張" in page
-    assert "先調好再上載" in page and "createObjectURL" in page
+    assert "先調好再上載" in page and "photo-crop.js" in page
 
 
 def test_the_photo_preview_is_a_crop_editor(store, new_scout):
@@ -481,9 +481,11 @@ def test_the_photo_preview_is_a_crop_editor(store, new_scout):
     page = new_scout.get("/profile").get_data(as_text=True)
     assert "data-crop-stage" in page and "data-crop-zoom" in page
     assert "data-crop-reset" in page and "photo-crop-guides" in page
-    # the crop happens client-side before the upload
-    assert "toBlob" in page and "drawImage" in page
-    assert "pointerdown" in page and "X-Requested-With" in page
+    assert "X-Requested-With" in page and "PhotoCrop" in page
+    # the crop itself lives in the shared editor script, which the page loads
+    js = new_scout.get("/static/js/photo-crop.js").get_data(as_text=True)
+    assert "toBlob" in js and "drawImage" in js
+    assert "pointerdown" in js and "createObjectURL" in js
 
 
 def test_an_uploaded_photo_waits_for_a_leader_then_lands_on_my_card(store, new_scout, leader_client, app):
@@ -596,7 +598,8 @@ def test_the_profiles_tab_exists_in_the_schema():
         "user_id", "position", "interests", "experience", "camping_days", "hiking_times",
         "share", "share_visible", "strength", "visible", "updated_at",
         "card_image_url", "card_image_id", "card_generated_at",
-        "card_photo_url", "card_photo_id", "card_photo_status", "card_photo_uploaded_at"]
+        "card_photo_url", "card_photo_id", "card_photo_status", "card_photo_uploaded_at",
+        "card_photo_source_url", "card_photo_source_id"]
     assert key_field("profiles") == "user_id"
 
 
@@ -747,3 +750,118 @@ def test_only_the_latest_photo_upload_is_kept(store, new_scout, leader_client):
 
     leader_client.post(f"/leader/card-photos/{new_scout.id}", data={"action": "reject"})
     assert not (uploads / second_name).exists(), "a sent-back photo is not kept"
+
+
+def test_the_upload_also_keeps_the_uncropped_original_for_reediting(store, new_scout):
+    """The scout's crop is what shows, but the original rides along — a
+    leader can re-open the framing later instead of sending the scout back.
+    A replacement without a source drops the stale one with the old photo."""
+    import io
+    import pathlib
+    _complete(new_scout)
+    uploads = pathlib.Path(store.driver.uploads_dir)
+
+    new_scout.post("/profile/card-photo", data={
+        "card_photo": (io.BytesIO(b"\x89PNG crop"), "card.png"),
+        "card_photo_source": (io.BytesIO(b"\x89PNG original"), "source.png"),
+    })
+    row = store.get("profiles", new_scout.id)
+    assert row["card_photo_source_url"].startswith("/uploads/")
+    assert row["card_photo_source_id"]
+    source_name = row["card_photo_source_url"].rsplit("/", 1)[-1]
+    assert (uploads / source_name).exists()
+
+    new_scout.post("/profile/card-photo",
+                   data={"card_photo": (io.BytesIO(b"\x89PNG second"), "card.png")})
+    row = store.get("profiles", new_scout.id)
+    assert row["card_photo_source_url"] == "" and row["card_photo_source_id"] == ""
+    assert not (uploads / source_name).exists(), "the replaced source is deleted"
+
+
+def test_a_leader_can_re_scale_a_scouts_photo(store, new_scout, leader_client):
+    """審批 → 調整相片: the leader crops with the same tool the scout uses.
+    Pending stays pending, approved stays approved, the stored original
+    survives, and only leaders may point the tool at someone's photo."""
+    import io
+    import pathlib
+    _complete(new_scout)
+    uploads = pathlib.Path(store.driver.uploads_dir)
+    new_scout.post("/profile/card-photo", data={
+        "card_photo": (io.BytesIO(b"\x89PNG first"), "card.png"),
+        "card_photo_source": (io.BytesIO(b"\x89PNG original"), "source.png"),
+    })
+    before = store.get("profiles", new_scout.id)
+    old_name = before["card_photo_url"].rsplit("/", 1)[-1]
+
+    # the tool belongs to leaders: a scout cannot crop their own photo with it
+    reply = new_scout.post(f"/leader/card-photos/{new_scout.id}/crop",
+                           data={"card_photo": (io.BytesIO(b"\x89PNG nope"), "card.png")})
+    assert reply.status_code in (302, 403)
+
+    reply = leader_client.post(f"/leader/card-photos/{new_scout.id}/crop",
+                               data={"card_photo": (io.BytesIO(b"\x89PNG adjusted"), "card.png")})
+    assert reply.status_code == 200
+    payload = reply.get_json()
+    assert payload["ok"] and payload["card_photo_status"] == "pending"
+    after = store.get("profiles", new_scout.id)
+    assert after["card_photo_url"] != before["card_photo_url"]
+    assert after["card_photo_status"] == "pending", "an adjusted photo still waits for approval"
+    assert after["card_photo_source_url"] == before["card_photo_source_url"], "the original is kept"
+    new_name = after["card_photo_url"].rsplit("/", 1)[-1]
+    assert (uploads / new_name).exists() and not (uploads / old_name).exists()
+    assert (uploads / after["card_photo_source_url"].rsplit("/", 1)[-1]).exists()
+
+    # a scale fix is not a re-upload: approved stays approved
+    leader_client.post(f"/leader/card-photos/{new_scout.id}", data={"action": "approve"})
+    reply = leader_client.post(f"/leader/card-photos/{new_scout.id}/crop",
+                               data={"card_photo": (io.BytesIO(b"\x89PNG again"), "card.png")})
+    assert reply.status_code == 200
+    assert store.get("profiles", new_scout.id)["card_photo_status"] == "approved"
+
+    # a scout with no photo leaves the tool with nothing to edit
+    other = next(u for u in store.list("users") if u["username"] == "scout05")
+    reply = leader_client.post(f"/leader/card-photos/{other['id']}/crop",
+                               data={"card_photo": (io.BytesIO(b"\x89PNG x"), "card.png")})
+    assert reply.status_code == 404
+
+
+def test_a_sent_back_photo_takes_its_source_with_it(store, new_scout, leader_client):
+    """Rejecting drops the photo AND its stored original — nothing of a
+    sent-back photo is kept on the unit's storage."""
+    import io
+    import pathlib
+    _complete(new_scout)
+    uploads = pathlib.Path(store.driver.uploads_dir)
+    new_scout.post("/profile/card-photo", data={
+        "card_photo": (io.BytesIO(b"\x89PNG first"), "card.png"),
+        "card_photo_source": (io.BytesIO(b"\x89PNG original"), "source.png"),
+    })
+    row = store.get("profiles", new_scout.id)
+    photo_name = row["card_photo_url"].rsplit("/", 1)[-1]
+    source_name = row["card_photo_source_url"].rsplit("/", 1)[-1]
+
+    leader_client.post(f"/leader/card-photos/{new_scout.id}", data={"action": "reject"})
+    row = store.get("profiles", new_scout.id)
+    assert row["card_photo_status"] == "rejected"
+    assert row["card_photo_source_url"] == "" and row["card_photo_source_id"] == ""
+    assert not (uploads / photo_name).exists()
+    assert not (uploads / source_name).exists()
+
+
+def test_the_review_queue_offers_photo_adjusting(store, new_scout, leader_client):
+    """審批 lists each pending photo with a 調整相片 button, keeps approved
+    photos in their own adjustable section, and carries the single crop
+    dialog both kinds of buttons drive."""
+    import io
+    _complete(new_scout)
+    new_scout.post("/profile/card-photo",
+                   data={"card_photo": (io.BytesIO(b"\x89PNG first"), "card.png")})
+    queue = leader_client.get("/leader/review").get_data(as_text=True)
+    assert "調整相片" in queue and "data-photo-edit" in queue
+    assert "data-photo-edit-modal" in queue and "photo-crop.js" in queue
+    assert "__USER__/crop" in queue  # the dialog posts to the crop endpoint
+
+    leader_client.post(f"/leader/card-photos/{new_scout.id}", data={"action": "approve"})
+    queue = leader_client.get("/leader/review").get_data(as_text=True)
+    assert "已批准的個人卡相片" in queue
+    assert f'data-photo-user="{new_scout.id}"' in queue

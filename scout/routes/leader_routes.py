@@ -33,6 +33,7 @@ from ..gacha import grant_pack as grant_card_pack
 from ..schema import SEED_BADGES, DEFAULT_SETTINGS, PATROL_LABELS, TASK_TYPES, patrol_label
 from ..util import generate_password, hash_password, new_id, now_iso, parse_time, slug, to_bool
 from .helpers import audit, checkbox, fail, field_list, ok, parse_csv, sanitize, store, to_csv, wants_json
+from .profile_routes import _card_display_url, _compact_card_picture
 
 leader_routes = Blueprint("leader_routes", __name__)
 
@@ -1046,6 +1047,13 @@ def review():
                    for row in st.list("profiles")
                    if row.get("card_photo_status") == "pending" and row.get("card_photo_url")]
     card_photos.sort(key=lambda item: str(item["profile"].get("card_photo_uploaded_at") or ""))
+    # approved photos stay listed here as well: a leader can re-adjust the
+    # framing (scale / position) later without sending the scout back
+    approved_photos = [{"who": users.get(row.get("user_id"), {}), "profile": row}
+                       for row in st.list("profiles")
+                       if row.get("card_photo_status") == "approved" and row.get("card_photo_url")]
+    approved_photos.sort(key=lambda item: str(item["who"].get("display_name_zh")
+                                               or item["who"].get("username") or ""))
 
     assessment_items = {row["id"]: row for row in assessment_catalog(
         st, include_unpublished=True, include_archived=True)}
@@ -1077,6 +1085,7 @@ def review():
                            assessment_pending=assessment_pending,
                            assessment_decided=assessment_decided,
                            card_photos=card_photos,
+                           approved_photos=approved_photos,
                            filter_status=request.args.get("status", "pending"))
 
 
@@ -1150,14 +1159,59 @@ def card_photo_action(user_id: str):
                      "Approved — the photo now shows on the scout's card",
                      "leader_routes.review")
     previous_id = str(profile.get("card_photo_id") or "")
+    previous_source_id = str(profile.get("card_photo_source_id") or "")
     st.update("profiles", user_id, {"card_photo_status": "rejected",
-                                    "card_photo_url": "", "card_photo_id": ""})
+                                    "card_photo_url": "", "card_photo_id": "",
+                                    "card_photo_source_url": "", "card_photo_source_id": ""})
     if previous_id:
         st.delete_file(previous_id)  # a sent-back photo is not kept either
+    if previous_source_id:
+        st.delete_file(previous_source_id)
     audit(g.user, "card_photo_reject", "profiles", user_id, {})
     return _done("已退回：請童軍上載一張清楚見到樣子的真人相片",
                  "Sent back — ask the scout for a real photo with their face clearly visible",
                  "leader_routes.review")
+
+
+@leader_routes.post("/leader/card-photos/<user_id>/crop")
+@leader_required
+def card_photo_crop(user_id: str):
+    """Re-frame a scout's photo: the same crop tool the scout gets, but the
+    leader runs it — scale or position can be fixed on the spot instead of
+    sending the scout off to do it again.
+
+    The photo keeps its approval state (pending stays pending, approved
+    stays approved) and its stored source, so either end can re-edit later.
+    """
+    st = store()
+    profile = st.get("profiles", user_id)
+    if not profile or not profile.get("card_photo_url"):
+        return fail(404, "not_found", "找不到可調整的相片", "No photo to edit")
+    status = str(profile.get("card_photo_status") or "")
+    if status not in ("pending", "approved"):
+        return fail(409, "photo_not_editable", "這張相片現在不能調整。",
+                    "This photo cannot be edited right now")
+    file = request.files.get("card_photo")
+    name = str(getattr(file, "filename", "") or "")
+    ext = name.rsplit(".", 1)[-1].lower() if "." in name else ""
+    if file is None or ext not in {"png", "jpg", "jpeg", "webp", "avif"}:
+        return fail(400, "card_file", "請選擇一張相片（PNG、JPG 或 WebP）。",
+                    "Please choose a photo (PNG, JPG or WebP).")
+    data = file.read()
+    if not data:
+        return fail(400, "card_file", "請選擇一張相片（PNG、JPG 或 WebP）。",
+                    "Please choose a photo (PNG, JPG or WebP).")
+    previous_id = str(profile.get("card_photo_id") or "")
+    data, mime, ext = _compact_card_picture(data, file.mimetype or "image/png", ext)
+    uploaded = st.upload_file(name=f"photo-{user_id}.{ext}", mime_type=mime, data=data)
+    url = _card_display_url(uploaded)
+    new_id = str(uploaded.get("id") or "")
+    st.update("profiles", user_id, {"card_photo_url": url, "card_photo_id": new_id})
+    # only the latest crop is kept, exactly like the scout's own uploads
+    if previous_id and previous_id != new_id:
+        st.delete_file(previous_id)
+    audit(g.user, "card_photo_crop", "profiles", user_id, {"status": status})
+    return ok(card_photo_url=url, card_photo_status=status)
 
 
 @leader_routes.post("/leader/review/<record_id>")

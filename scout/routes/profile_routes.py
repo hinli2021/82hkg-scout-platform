@@ -714,6 +714,39 @@ def _compact_card_picture(data: bytes, mime: str, ext: str) -> tuple[bytes, str,
     return data, mime, ext
 
 
+def _compact_source_picture(data: bytes, mime: str, ext: str) -> tuple[bytes, str, str]:
+    """The photo as the scout picked it, before the crop — kept so a leader
+    can re-adjust the framing later with pixels to spare.
+
+    Phone originals are far bigger than the card ever needs: shrink to at
+    most 2160px on the long side and re-encode as JPEG. Any failure — no
+    Pillow, unreadable bytes — keeps the original bytes, the same bargain
+    `_compact_card_picture` makes; the source is a bonus, never a blocker.
+    """
+    try:
+        from io import BytesIO
+
+        from PIL import Image
+    except Exception:
+        return data, mime, ext
+    try:
+        image = Image.open(BytesIO(data))
+        image.load()
+        if image.mode not in ("RGB", "L"):
+            image = image.convert("RGB")
+        limit = 2160
+        if max(image.size) > limit:
+            scale = limit / max(image.size)
+            image = image.resize((max(1, round(image.width * scale)),
+                                  max(1, round(image.height * scale))),
+                                 Image.LANCZOS)
+        out = BytesIO()
+        image.save(out, format="JPEG", quality=90)
+        return out.getvalue(), "image/jpeg", "jpg"
+    except Exception:
+        return data, mime, ext
+
+
 def _card_display_url(uploaded: dict) -> str:
     # A Drive file's web link opens a viewer page, not the picture itself;
     # the thumbnail address is the one an <img> can show (the upload is
@@ -749,11 +782,31 @@ def card_photo_upload():
                     "Please choose a photo (PNG, JPG or WebP).")
     existing = st.get("profiles", g.user["id"]) or {}
     previous_id = str(existing.get("card_photo_id") or "")
+    previous_source_id = str(existing.get("card_photo_source_id") or "")
     data, mime, ext = _compact_card_picture(data, file.mimetype or "image/png", ext)
     uploaded = st.upload_file(name=f"photo-{g.user['id']}.{ext}", mime_type=mime, data=data)
     url = _card_display_url(uploaded)
     patch = {"card_photo_url": url, "card_photo_id": str(uploaded.get("id") or ""),
              "card_photo_status": "pending", "card_photo_uploaded_at": now_iso()}
+    # the uncropped original travels along so a leader can re-open the
+    # framing later; without one the row simply keeps no source (and the
+    # old scout's source, which belonged to the replaced photo, goes too)
+    source_id = ""
+    source_file = request.files.get("card_photo_source")
+    source_ext = str(getattr(source_file, "filename", "") or "").rsplit(".", 1)[-1].lower() \
+        if source_file is not None and "." in str(getattr(source_file, "filename", "") or "") else ""
+    if source_file is not None and source_ext in {"png", "jpg", "jpeg", "webp", "avif"}:
+        src_data, src_mime, src_ext = _compact_source_picture(
+            source_file.read(), source_file.mimetype or "image/png", source_ext)
+        src_uploaded = st.upload_file(name=f"photo-source-{g.user['id']}.{src_ext}",
+                                      mime_type=src_mime, data=src_data)
+        source_id = str(src_uploaded.get("id") or "")
+        if source_id:
+            patch["card_photo_source_url"] = _card_display_url(src_uploaded)
+            patch["card_photo_source_id"] = source_id
+    if "card_photo_source_url" not in patch:
+        patch["card_photo_source_url"] = ""
+        patch["card_photo_source_id"] = ""
     if existing:
         st.update("profiles", g.user["id"], patch)
     else:
@@ -762,6 +815,8 @@ def card_photo_upload():
     # the new one is safely stored, so a failed upload loses nothing
     if previous_id and previous_id != patch["card_photo_id"]:
         st.delete_file(previous_id)
+    if previous_source_id and previous_source_id != source_id:
+        st.delete_file(previous_source_id)
     audit(g.user, "profile_card_photo_upload", "profiles", g.user["id"],
           {"stored": uploaded.get("stored")})
     if wants_json():
