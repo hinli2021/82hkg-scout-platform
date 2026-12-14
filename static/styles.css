@@ -376,6 +376,14 @@ tbody tr:hover { background: #fcfdfb; }
 /* 個人檔案未完成時出現的視窗：蓋住整頁，而且在導覽教學之上，完成前不能離開 */
 .profile-setup-backdrop { z-index: 500; }
 .profile-setup-modal { max-width: 680px; }
+/* 審批 → 調整相片：領袖用的裁剪視窗（跟童軍自己的同一個工具） */
+.photo-edit-backdrop[hidden] { display: none; }
+.photo-edit-modal { max-width: 460px; }
+.photo-edit-modal .photo-crop-stage { max-width: 360px; margin-inline: auto; }
+.photo-manage-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: .8rem; margin-bottom: 1rem; }
+.photo-manage-card { border: 1px solid var(--line); border-radius: 12px; padding: .6rem; display: flex; flex-direction: column; gap: .45rem; background: var(--white); }
+.photo-manage-card img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); }
+.photo-manage-card .btn { align-self: flex-start; }
 
 /* ── toast ──────────────────────────────────────────────────────────── */
 .toast-root { position: fixed; left: 50%; bottom: 1.2rem; transform: translateX(-50%); z-index: 200; display: flex; flex-direction: column; gap: .5rem; width: min(92vw, 420px); }

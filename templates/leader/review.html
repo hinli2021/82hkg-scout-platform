@@ -37,14 +37,47 @@
             {{ L('請先看清楚：必須是童軍本人的真人相片，而且清楚見到樣子，才可批准顯示在個人卡上。卡通、AI 圖、風景或別人的相片請退回。',
                  'Check first: it must be a real-life photo of the scout, with their face clearly visible, before it may show on their card. Send back cartoons, AI pictures, scenery or someone else’s photo.') }}
           </p>
-          <img src="{{ item.profile.get('card_photo_url') }}" alt="{{ name_of(item.who) }}"
+          <img data-photo-of="{{ item.who.get('id') }}" src="{{ item.profile.get('card_photo_url') }}" alt="{{ name_of(item.who) }}"
                style="max-width:240px; width:100%; border-radius:10px; border:1px solid var(--line)">
-          <form method="post" action="{{ url_for('leader_routes.card_photo_action', user_id=item.who.get('id')) }}"
-                class="row wrap" style="gap:.5rem; margin-top:.6rem">
-            <button class="btn primary" type="submit" name="action" value="approve">✔ {{ L('批准顯示', 'Approve') }}</button>
-            <button class="btn danger" type="submit" name="action" value="reject">{{ L('退回', 'Send back') }}</button>
-          </form>
+          <div class="row wrap" style="gap:.5rem; margin-top:.6rem">
+            <form method="post" action="{{ url_for('leader_routes.card_photo_action', user_id=item.who.get('id')) }}"
+                  class="row wrap" style="gap:.5rem">
+              <button class="btn primary" type="submit" name="action" value="approve">✔ {{ L('批准顯示', 'Approve') }}</button>
+              <button class="btn danger" type="submit" name="action" value="reject">{{ L('退回', 'Send back') }}</button>
+            </form>
+            <button class="btn" type="button" data-photo-edit
+                    data-photo-user="{{ item.who.get('id') }}"
+                    data-photo-name="{{ name_of(item.who) }}"
+                    data-photo-src="{{ item.profile.get('card_photo_source_url') or item.profile.get('card_photo_url') }}">
+              ✂️ {{ L('調整相片（放大／縮細／移動）', 'Adjust (zoom / move)') }}
+            </button>
+          </div>
         </div>
+      </div>
+    {% endfor %}
+  </div>
+{% endif %}
+
+{% if request.args.get('status') != 'decided' and approved_photos %}
+  <div class="section-title">
+    <h2>🗂️ {{ L('已批准的個人卡相片（可隨時調整）', 'Approved card photos (adjust any time)') }}</h2>
+    <span class="count">{{ approved_photos | length }}</span>
+  </div>
+  <p class="muted small" style="margin:0 0 .6rem">
+    {{ L('相片已批准顯示在個人卡上。發覺比例或位置不對，可在這裡直接放大、縮細或移動，不用退回重傳；調整後維持已批准狀態。',
+         'These photos are approved and showing on the cards. If the scale or position is off, adjust it here directly — zoom, shrink or move — without sending it back; an adjusted photo stays approved.') }}
+  </p>
+  <div class="photo-manage-grid">
+    {% for item in approved_photos %}
+      <div class="photo-manage-card">
+        <img data-photo-of="{{ item.who.get('id') }}" src="{{ item.profile.get('card_photo_url') }}" alt="{{ name_of(item.who) }}">
+        <strong class="small">{{ name_of(item.who) }}</strong>
+        <button class="btn" type="button" data-photo-edit
+                data-photo-user="{{ item.who.get('id') }}"
+                data-photo-name="{{ name_of(item.who) }}"
+                data-photo-src="{{ item.profile.get('card_photo_source_url') or item.profile.get('card_photo_url') }}">
+          ✂️ {{ L('調整', 'Adjust') }}
+        </button>
       </div>
     {% endfor %}
   </div>
@@ -238,4 +271,114 @@
     {% endif %}
   </div>
 {% endif %}
+
+{# ── 調整相片：領袖放大／縮細／移動童軍的個人卡相片（同一個裁剪工具） ── #}
+<div class="modal-backdrop photo-edit-backdrop" data-photo-edit-modal hidden
+     data-crop-endpoint="{{ url_for('leader_routes.card_photo_crop', user_id='__USER__') }}">
+  <div class="modal photo-edit-modal" role="dialog" aria-modal="true" aria-labelledby="photo-edit-title">
+    <div class="modal-head">
+      <h2 id="photo-edit-title">✂️ {{ L('調整相片比例', 'Adjust photo scale') }} — <span data-photo-edit-name></span></h2>
+      <button class="btn ghost modal-close" type="button" data-photo-edit-close
+              aria-label="{{ L('關閉', 'Close') }}">✕</button>
+    </div>
+    <div class="modal-body">
+      <p class="small muted" style="margin:0 0 .6rem">
+        {{ L('拖拉相片移動、用滑桿縮放，把你的樣子放喺金框入面，然後按「儲存」。待批准的相片儲存後繼續等批准；已批准的相片維持已批准，不用重傳。',
+             'Drag to move and use the slider to place the face inside the gold frame, then press Save. A pending photo keeps waiting for approval; an approved one stays approved — no re-upload needed.') }}
+      </p>
+      <div class="photo-crop">
+        <div class="photo-crop-stage" data-crop-stage>
+          <img data-crop-img alt="{{ L('相片預覽', 'Photo preview') }}">
+          <span class="photo-crop-guides" aria-hidden="true"></span>
+        </div>
+        <label class="photo-crop-zoom">
+          <span aria-hidden="true">🔍</span>
+          <input type="range" min="1" max="3.5" step="0.01" value="1" data-crop-zoom
+                 aria-label="{{ L('縮放相片', 'Zoom the photo') }}">
+          <span aria-hidden="true">➕</span>
+        </label>
+        <p class="muted small" style="margin:0">👆 {{ L('按住相片拖拉去移動；放大縮小用滑桿。', 'Press and drag the photo to move it; use the slider to zoom.') }}</p>
+        <p class="small" data-photo-edit-msg role="status" aria-live="polite" style="margin:0; min-height:1.2em"></p>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" type="button" data-crop-reset>⟲ {{ L('重設', 'Reset') }}</button>
+      <button class="btn ghost" type="button" data-photo-edit-close>{{ L('取消', 'Cancel') }}</button>
+      <button class="btn primary" type="button" data-photo-edit-save>💾 {{ L('儲存', 'Save') }}</button>
+    </div>
+  </div>
+</div>
+<script src="{{ url_for('static', filename='js/photo-crop.js') }}?v={{ asset_v('js/photo-crop.js') }}"></script>
+<script>
+(function () {
+  var modal = document.querySelector('[data-photo-edit-modal]');
+  if (!modal || !window.PhotoCrop) return;
+  var endpoint = modal.getAttribute('data-crop-endpoint');
+  var nameEl = modal.querySelector('[data-photo-edit-name]');
+  var msg = modal.querySelector('[data-photo-edit-msg]');
+  var saveBtn = modal.querySelector('[data-photo-edit-save]');
+  var crop = PhotoCrop.create({
+    stage: modal.querySelector('[data-crop-stage]'),
+    img: modal.querySelector('[data-crop-img]'),
+    zoom: modal.querySelector('[data-crop-zoom]')
+  });
+  var current = null;
+
+  function close() {
+    modal.hidden = true;
+    if (crop) crop.clear();
+    current = null;
+  }
+
+  function open(btn) {
+    current = {
+      user: btn.getAttribute('data-photo-user'),
+      src: btn.getAttribute('data-photo-src')
+    };
+    if (nameEl) nameEl.textContent = btn.getAttribute('data-photo-name') || '';
+    if (msg) msg.textContent = '';
+    modal.hidden = false;
+    if (crop) crop.loadUrl(current.src, null, function () {
+      if (msg) msg.textContent = '✗ {{ L("相片載入失敗，請再試一次。", "Could not load the photo — please try again.") }}';
+    });
+  }
+
+  document.addEventListener('click', function (e) {
+    var el = e.target && e.target.closest ? e.target.closest('[data-photo-edit], [data-photo-edit-close]') : null;
+    if (!el) {
+      if (e.target === modal) close();
+      return;
+    }
+    if (el.hasAttribute('data-photo-edit')) { open(el); return; }
+    close();
+  });
+
+  var resetBtn = modal.querySelector('[data-crop-reset]');
+  if (resetBtn) resetBtn.addEventListener('click', function () { if (crop) crop.reset(); });
+
+  if (saveBtn) saveBtn.addEventListener('click', function () {
+    if (!current || !crop || !crop.isReady()) return;
+    if (msg) msg.textContent = '{{ L("處理中…", "Working…") }}';
+    crop.cropBlob().then(function (blob) {
+      if (!blob) throw new Error('crop_failed');
+      var fd = new FormData();
+      fd.append('card_photo', blob, 'card-crop.jpg');
+      return fetch(endpoint.replace('__USER__', current.user), {
+        method: 'POST',
+        body: fd,
+        headers: { 'X-Requested-With': 'fetch' }
+      });
+    }).then(function (reply) { return reply.json(); }).then(function (data) {
+      if (!data || !data.ok) throw new Error('failed');
+      if (msg) msg.textContent = '✔ {{ L("已儲存", "Saved") }}';
+      document.querySelectorAll('[data-photo-of="' + current.user + '"]').forEach(function (el) {
+        el.src = data.card_photo_url;
+      });
+      setTimeout(close, 700);
+    }).catch(function () {
+      if (msg) msg.textContent = '✗ {{ L("儲存失敗，請再試一次。", "Save failed — please try again.") }}';
+    });
+  });
+})();
+</script>
 {% endblock %}
