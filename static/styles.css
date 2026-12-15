@@ -384,6 +384,13 @@ tbody tr:hover { background: #fcfdfb; }
 .photo-manage-card { border: 1px solid var(--line); border-radius: 12px; padding: .6rem; display: flex; flex-direction: column; gap: .45rem; background: var(--white); }
 .photo-manage-card img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); }
 .photo-manage-card .btn { align-self: flex-start; }
+/* 保護兒童章 task page: swipeable slide viewer with prev/next controls */
+.slide-viewer { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: #10131c; }
+.slide-track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+.slide-track::-webkit-scrollbar { display: none; }
+.slide-frame { flex: 0 0 100%; margin: 0; scroll-snap-align: center; }
+.slide-frame img { display: block; width: 100%; height: auto; }
+.slide-bar { display: flex; gap: .5rem; align-items: center; justify-content: center; padding: .5rem .6rem; background: var(--paper-2); border-top: 1px solid var(--line); flex-wrap: wrap; }
 
 /* ── toast ──────────────────────────────────────────────────────────── */
 .toast-root { position: fixed; left: 50%; bottom: 1.2rem; transform: translateX(-50%); z-index: 200; display: flex; flex-direction: column; gap: .5rem; width: min(92vw, 420px); }

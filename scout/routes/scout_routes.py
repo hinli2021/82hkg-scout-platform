@@ -16,6 +16,7 @@ from itsdangerous import BadSignature, URLSafeTimedSerializer
 from ..auth import needs_first_time, public_user, scout_required
 from ..assessments import catalog as assessment_catalog, criteria_for as assessment_criteria_for
 from ..assessments import decorate_for_scout as assessment_items_for_scout
+from ..assessments import task_endpoint as assessment_task_endpoint
 from ..content import (cave_adventure, cave_images, ceremony, ceremony_questions,
                        drill_images, drill_manual, drill_required_moves,
                        river_adventure, river_images)
@@ -28,6 +29,7 @@ from ..content import member_badge_guide
 from ..schema import TASK_TYPES, patrol_label
 from ..util import now_iso
 from .helpers import audit, fail, ok, store, wants_json
+from .profile_routes import _card_display_url, _compact_card_picture
 
 scout_routes = Blueprint("scout_routes", __name__)
 
@@ -213,6 +215,8 @@ def _assessment_list(category: str, title_zh: str, title_en: str,
              if row.get("category") == category]
     return render_template(
         "scout/assessment_list.html", items=items,
+        task_urls={row["id"]: url_for(assessment_task_endpoint(row["id"]))
+                   for row in items if assessment_task_endpoint(row["id"])},
         stats=progress["stats"], page_title_zh=title_zh, page_title_en=title_en,
         page_description_zh=description_zh, page_description_en=description_en,
         page_emoji=emoji, empty_zh=empty_zh, empty_en=empty_en,
@@ -243,6 +247,107 @@ def other_assessments():
     )
 
 
+CHILD_PROTECTION_ITEM = "child-protection-comic"
+COMIC_MAX_BYTES = 4_000_000
+COMIC_EXTS = {"png", "jpg", "jpeg", "webp", "pdf"}
+
+
+def _latest_assessment_record(st, item_id: str):
+    mine = sorted(
+        [row for row in st.list("assessment_records")
+         if row.get("user_id") == g.user["id"] and row.get("item_id") == item_id],
+        key=lambda row: str(row.get("submitted_at") or ""), reverse=True,
+    )
+    return mine[0] if mine else None
+
+
+@scout_routes.get("/assessments/child-protection")
+@scout_required
+def child_protection_task():
+    """保護兒童章 task page — the door behind the 其他考核 entry: read the
+   33-slide deck, write the eight sentences, make the comic with Gemini,
+    then upload the artwork for a leader to approve."""
+    st = store()
+    item = next((row for row in assessment_catalog(st)
+                 if row.get("id") == CHILD_PROTECTION_ITEM), None)
+    if not item:
+        abort(404)
+    progress = progress_for(st, g.user["id"])
+    return render_template(
+        "scout/child_protection.html", item=item,
+        latest=_latest_assessment_record(st, CHILD_PROTECTION_ITEM),
+        stats=progress["stats"], overall=progress["overall"],
+    )
+
+
+@scout_routes.post("/assessments/child-protection/submit")
+@scout_required
+def child_protection_submit():
+    """File the comic for leader approval — the same record the review queue
+    already reads, plus the artwork itself on the unit's storage."""
+    st = store()
+    item = next((row for row in assessment_catalog(st)
+                 if row.get("id") == CHILD_PROTECTION_ITEM), None)
+    if not item:
+        abort(404)
+    criteria = item.get("criteria") or assessment_criteria_for(item)
+    latest = _latest_assessment_record(st, CHILD_PROTECTION_ITEM)
+    if latest and latest.get("status") in ("pending", "completed"):
+        message = ("已經提交，等候領袖批核。" if latest.get("status") == "pending"
+                   else "這項考核已獲批核。")
+        return fail(409, "assessment_already_filed", message,
+                    "This assessment is already waiting for review or approved.")
+    selected = {str(value) for value in request.form.getlist("criteria_done")}
+    required = {str(row["id"]) for row in criteria}
+    if selected != required:
+        return fail(400, "assessment_incomplete", "請先勾選所有已完成的考核要求。",
+                    "Tick every requirement before submitting.")
+    notes = str(request.form.get("notes") or "").strip()
+    if len(notes) > 2000:
+        return fail(400, "assessment_notes_long", "備註不可超過 2,000 字。",
+                    "Notes must be 2,000 characters or fewer.")
+    file = request.files.get("comic")
+    original = str(getattr(file, "filename", "") or "")
+    ext = original.rsplit(".", 1)[-1].lower() if "." in original else ""
+    if file is None or ext not in COMIC_EXTS:
+        return fail(400, "comic_file", "請選擇漫畫成品（圖片或 PDF）。",
+                    "Please choose the comic file (an image or PDF).")
+    data = file.read()
+    if not data:
+        return fail(400, "comic_file", "請選擇漫畫成品（圖片或 PDF）。",
+                    "Please choose the comic file (an image or PDF).")
+    if len(data) > COMIC_MAX_BYTES:
+        return fail(400, "comic_too_big",
+                    "作品檔案不可超過 4MB，請壓縮圖片或改用截圖後再試。",
+                    "The file must be 4MB or smaller — compress it or screenshot it and try again.")
+    if ext == "pdf":
+        mime = "application/pdf"
+    else:
+        # pictures travel as AVIF/WebP like every other image on the platform
+        data, mime, ext = _compact_card_picture(data, file.mimetype or "image/png", ext)
+    uploaded = st.upload_file(name=f"comic-{g.user['id']}.{ext}", mime_type=mime, data=data)
+    url = _card_display_url(uploaded)
+    record = st.insert("assessment_records", {
+        "user_id": g.user["id"], "item_id": CHILD_PROTECTION_ITEM,
+        "criteria_snapshot_json": criteria,
+        "checklist_json": sorted(required),
+        "notes": notes, "status": "pending", "leader_comment": "",
+        "submitted_at": now_iso(), "decided_at": "", "decided_by": "",
+        "attachment_url": url, "attachment_id": str(uploaded.get("id") or ""),
+        "attachment_name": original[:200],
+    })
+    audit(g.user, "assessment_submit", "assessment_records", record["id"],
+          {"item_id": CHILD_PROTECTION_ITEM, "category": item.get("category"),
+           "attachment": True})
+    # Older rejected attempts keep their own files: the review history stays
+    # viewable, and the newest submission is the one a leader judges.
+    if wants_json():
+        return ok(id=record["id"], status="pending", attachment_url=url)
+    flash({"kind": "success", "zh": "已上載漫畫，等候領袖批核。",
+           "en": "Comic uploaded — waiting for a leader to review."}, "result")
+    return redirect(url_for("scout_routes.child_protection_task"))
+
+
 @scout_routes.post("/badges/assessments/<item_id>/submit")
 @scout_required
 def assessment_submit(item_id: str):
@@ -252,6 +357,14 @@ def assessment_submit(item_id: str):
                  if row.get("id") == item_id), None)
     if not item:
         abort(404)
+    task_url = assessment_task_endpoint(item.get("id"))
+    if task_url:
+        # This item submits from its own task page (artwork and all): the
+        # bare checklist door would let a scout skip the comic entirely.
+        if wants_json():
+            return fail(409, "assessment_task_page", "請到任務頁提交作品。",
+                        "Submit this one from its task page instead.")
+        return redirect(url_for(task_url))
     criteria = item.get("criteria") or assessment_criteria_for(item)
     if not criteria:
         return fail(400, "assessment_not_ready", "這項考核的要求尚未設定。",

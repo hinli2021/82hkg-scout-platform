@@ -1,0 +1,183 @@
+{% extends 'base.html' %}
+{% from 'partials/macros.html' import streak_chip with context %}
+{% macro comic_preview(record) %}
+  {% if record and record.get('attachment_url') %}
+    {% set url = record.get('attachment_url') %}
+    {% set lower = url.lower() %}
+    <div class="small" style="margin-top:.4rem">
+      <strong>{{ L('作品：', 'Artwork: ') }}</strong>
+      {% if lower.endswith(('.png', '.jpg', '.jpeg', '.webp', '.avif')) %}
+        <a href="{{ url }}" target="_blank" rel="noopener">
+          <img src="{{ url }}" alt="{{ L('漫畫作品', 'Comic artwork') }}"
+               style="max-width:280px; width:100%; border-radius:10px; border:1px solid var(--line); display:block; margin-top:.35rem">
+        </a>
+      {% else %}
+        <a href="{{ url }}" target="_blank" rel="noopener">📎 {{ record.get('attachment_name') or L('開啟作品 PDF', 'Open artwork PDF') }}</a>
+      {% endif %}
+    </div>
+  {% endif %}
+{% endmacro %}
+{% block title %}{{ L('保護兒童章', 'Child Protection Badge') }}{% endblock %}
+{% block hud_chips %}
+  {% if latest and latest.status == 'completed' %}
+    <span class="chip ok">✓ {{ L('已批核', 'Approved') }}</span>
+  {% elif latest and latest.status == 'pending' %}
+    <span class="chip warn">⏳ {{ L('等候批核', 'Waiting') }}</span>
+  {% endif %}
+  {{ streak_chip(stats.streak_current) }}
+{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="crumbs">
+      <a href="{{ url_for('scout_routes.home') }}">{{ L('主頁', 'Home') }}</a><span class="breadcrumb-arrow">›</span>
+      <a href="{{ url_for('scout_routes.assessment_hub') }}">{{ L('獎章', 'Badges') }}</a><span class="breadcrumb-arrow">›</span>
+      <a href="{{ url_for('scout_routes.other_assessments') }}">{{ L('其他考核', 'Other assessments') }}</a><span class="breadcrumb-arrow">›</span>
+      {{ L('保護兒童章', 'Child Protection Badge') }}
+    </div>
+    <h1 style="margin:0">🛡️ {{ L('保護兒童章', 'Child Protection Badge') }}</h1>
+    <p class="muted small" style="margin:0">{{ L(item.description_zh, item.description_en) }}</p>
+  </div>
+  <a class="btn ghost" href="{{ url_for('scout_routes.other_assessments') }}">← {{ L('返回其他考核', 'Back to other assessments') }}</a>
+</div>
+
+{% if latest and latest.status == 'pending' %}
+  <div class="alert warn">⏳ {{ L('已上載作品，等候領袖批核。', 'Artwork uploaded — waiting for a leader to review.') }}</div>
+  {{ comic_preview(latest) }}
+{% elif latest and latest.status == 'completed' %}
+  <div class="alert ok">✓ {{ L('領袖已批核 — 保護兒童章完成！', 'Approved by a leader — Child Protection Badge complete!') }}</div>
+  {{ comic_preview(latest) }}
+{% elif latest and latest.status == 'rejected' %}
+  <div class="alert warn">
+    ✗ {{ L('領袖評語：', 'Leader comment: ') }}{{ latest.leader_comment or L('請修改後重新上載。', 'Please revise and re-upload.') }}
+  </div>
+  {{ comic_preview(latest) }}
+{% endif %}
+
+{# ── 第一步：讀投影片 ─────────────────────────────────────────────────── #}
+<div class="section-title"><h2>📖 {{ L('第一步：細心讀投影片（33頁）', 'Step 1: Read the slides carefully (33 pages)') }}</h2></div>
+<div class="slide-viewer" data-slide-viewer>
+  <div class="slide-track" data-slide-track>
+    {% for n in range(1, 34) %}
+      <figure class="slide-frame">
+        <img src="{{ url_for('static', filename='img/assessments/child-protection/slide-%02d.png' % n) }}"
+             alt="{{ L('投影片', 'Slide') }} {{ n }} / 33"
+             width="1920" height="1080" loading="{{ 'eager' if n == 1 else 'lazy' }}">
+      </figure>
+    {% endfor %}
+  </div>
+  <div class="slide-bar">
+    <button class="btn" type="button" data-slide-prev aria-label="{{ L('上一頁', 'Previous slide') }}">‹</button>
+    <span class="small" data-slide-counter style="min-width:4.5rem; text-align:center">1 / 33</span>
+    <button class="btn" type="button" data-slide-next aria-label="{{ L('下一頁', 'Next slide') }}">›</button>
+    <a class="btn ghost" href="{{ url_for('static', filename='img/assessments/child-protection/deck.pdf') }}"
+       target="_blank" rel="noopener">📄 {{ L('開啟 PDF 版', 'Open the PDF') }}</a>
+  </div>
+</div>
+<p class="muted small" style="margin:.4rem 0 0">👉 {{ L('左右滑動或按 ‹ › 翻頁；讀晒33頁先去下一步。', 'Swipe or press ‹ › to turn the pages; read all 33 before moving on.') }}</p>
+
+{# ── 第二步：寫8句 ───────────────────────────────────────────────────── #}
+<div class="section-title"><h2>✍️ {{ L('第二步：寫8句「情境＋自我保護」', 'Step 2: Write your 8 sentences') }}</h2></div>
+<div class="card">
+  <ul class="small" style="margin:0; padding-left:1.2rem; line-height:1.7">
+    <li>{{ L('每一句 = 一個情境 + 你會點樣保護自己（用投影片學到嘅方法），一共8句。',
+             'Each sentence = one situation + how you would protect yourself (using what the slides taught) — eight in total.') }}</li>
+    <li>{{ L('儘量涵蓋四種侵害：網絡侵害、身體傷害、性罪行、詐騙。',
+             'Try to cover all four kinds: online harm, physical harm, sexual harm and fraud.') }}</li>
+    <li>{{ L('可以用：六步處理法、S.T.O.P.、泳衣規則、五問框架、求助熱線（999 / 2343 2255 / 2755 1122）。',
+             'Draw on the six-step process, S.T.O.P., the swimsuit rule, the five-question frame and the helplines (999 / 2343 2255 / 2755 1122).') }}</li>
+    <li>{{ L('例：「如果有網友叫你開視像換衫，我會立即停止對話、截圖保留證據，然後話俾爸媽或者團長知。」',
+             'Example: “If an online friend asks you to turn on video and change clothes, I would stop the chat at once, screenshot the proof, then tell a parent or my leader.”') }}</li>
+  </ul>
+</div>
+
+{# ── 第三步：Gemini 生成漫畫 ─────────────────────────────────────────── #}
+<div class="section-title"><h2>🎨 {{ L('第三步：用 Gemini 生成8格漫畫', 'Step 3: Make the 8-panel comic with Gemini') }}</h2></div>
+<div class="card">
+  <ol class="small" style="margin:0 0 .7rem; padding-left:1.2rem; line-height:1.7">
+    <li>{{ L('按下面的按鈕開 Gemini（會開新視窗）。', 'Press the button below to open Gemini (new window).') }}</li>
+    <li>{{ L('把你寫好的8句貼上去，叫它畫成一格一格的8格漫畫。', 'Paste your eight sentences and ask for an eight-panel comic.') }}</li>
+    <li>{{ L('完成後下載漫畫，或者截圖保存。', 'When it is done, download the comic or save it as a screenshot.') }}</li>
+  </ol>
+  <a class="btn primary" href="https://gemini.google.com/share/c7a6c378cd7c?social_preview=false&amp;skid=f298f2c9-7e12-46aa-835d-78cba286accd"
+     target="_blank" rel="noopener">✨ {{ L('開 Gemini，貼上我的8句', 'Open Gemini and paste my 8 sentences') }}</a>
+</div>
+
+{# ── 第四步：上載 ────────────────────────────────────────────────────── #}
+<div class="section-title"><h2>📤 {{ L('第四步：上載作品等領袖批核', 'Step 4: Upload for a leader’s approval') }}</h2></div>
+{% if not latest or latest.status == 'rejected' %}
+  <div class="card">
+    <form method="post" action="{{ url_for('scout_routes.child_protection_submit') }}"
+          enctype="multipart/form-data" data-comic-form>
+      <p class="small muted" style="margin:0 0 .5rem">{{ L('請確認以下每項都已完成：', 'Confirm that you have completed every requirement:') }}</p>
+      <div class="stack" style="gap:.4rem">
+        {% for criterion in item.criteria %}
+          <label class="task-row" style="cursor:pointer">
+            <input type="checkbox" name="criteria_done" value="{{ criterion.id }}" required>
+            <span>{{ L(criterion.zh, criterion.en) }}</span>
+          </label>
+        {% endfor %}
+      </div>
+      <label class="field" style="margin-top:.6rem"><span>{{ L('備註（可選）', 'Notes (optional)') }}</span>
+        <textarea name="notes" maxlength="2000" rows="2"></textarea></label>
+      <label class="field" style="margin-top:.6rem">
+        <span>{{ L('漫畫成品（圖片或 PDF，不超過 4MB）', 'Comic file (image or PDF, up to 4 MB)') }}</span>
+        <input type="file" name="comic" accept="image/png,image/jpeg,image/webp,application/pdf" required>
+      </label>
+      <p class="muted small" style="margin:.3rem 0 0">{{ L('大過3.5MB嘅圖片會自動壓縮；PDF 請先確保細過 4MB。', 'Images over 3.5 MB are compressed automatically; keep PDFs under 4 MB.') }}</p>
+      <button class="btn primary" type="submit" style="margin-top:.6rem">📨 {{ L('上載並提交批核', 'Upload and submit for approval') }}</button>
+    </form>
+  </div>
+{% elif latest and latest.status == 'pending' %}
+  <p class="small muted">{{ L('已提交，等領袖批核；批核後會顯示在這裡。', 'Submitted — a leader will review it, and the result appears here.') }}</p>
+{% else %}
+  <p class="small ok">{{ L('已完成，唔使再交。', 'Complete — nothing more to submit.') }}</p>
+{% endif %}
+
+<script>
+(function () {
+  var viewer = document.querySelector('[data-slide-viewer]');
+  if (viewer) {
+    var track = viewer.querySelector('[data-slide-track]');
+    var counter = viewer.querySelector('[data-slide-counter]');
+    var frames = track.querySelectorAll('figure');
+    function update() {
+      var page = Math.round(track.scrollLeft / (track.clientWidth || 1)) + 1;
+      if (counter) counter.textContent = Math.min(Math.max(page, 1), frames.length) + ' / ' + frames.length;
+    }
+    function go(delta) { track.scrollBy({ left: delta * (track.clientWidth || 1), behavior: 'smooth' }); }
+    viewer.querySelector('[data-slide-prev]').addEventListener('click', function () { go(-1); });
+    viewer.querySelector('[data-slide-next]').addEventListener('click', function () { go(1); });
+    track.addEventListener('scroll', function () { window.requestAnimationFrame(update); });
+    update();
+  }
+  /* keep big phone photos comfortably under the 4MB server cap */
+  var form = document.querySelector('[data-comic-form]');
+  if (form) {
+    var input = form.querySelector('input[name="comic"]');
+    input.addEventListener('change', function () {
+      var file = input.files && input.files[0];
+      if (!file || file.type.indexOf('image/') !== 0 || file.size <= 3500000) return;
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function () {
+        var scale = Math.min(1, 2048 / Math.max(img.naturalWidth, img.naturalHeight));
+        var canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+        canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+        URL.revokeObjectURL(url);
+        canvas.toBlob(function (blob) {
+          if (!blob) return;
+          var base = (file.name || 'comic.jpg').replace(/\.[^.]+$/, '');
+          var dt = new DataTransfer();
+          dt.items.add(new File([blob], base + '.jpg', { type: 'image/jpeg' }));
+          input.files = dt.files;
+        }, 'image/jpeg', 0.9);
+      };
+      img.src = url;
+    });
+  }
+})();
+</script>
+{% endblock %}
