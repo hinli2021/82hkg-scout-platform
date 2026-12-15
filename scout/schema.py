@@ -68,6 +68,7 @@ COLLECTIONS: dict[str, dict] = {
         "fields": [
             "id", "user_id", "item_id", "criteria_snapshot_json", "checklist_json",
             "notes", "status", "leader_comment", "submitted_at", "decided_at", "decided_by",
+            "attachment_url", "attachment_id", "attachment_name",
         ],
     },
     "progress_records": {

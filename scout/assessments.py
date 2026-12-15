@@ -49,12 +49,58 @@ def criteria_for(item: dict) -> list[dict]:
     return out[:MAX_CRITERIA]
 
 
+# Built-in items that ship with the code instead of waiting for a leader to
+# type them in. They seed conflict-safely on first catalogue load, and a
+# leader's later edits always win (the seed never overwrites).
+BUILT_IN_OTHER_ITEMS = [
+    {
+        "id": "child-protection-comic",
+        "category": "other",
+        "title_zh": "保護兒童章",
+        "title_en": "Child Protection Badge",
+        "group_zh": "積極公民獎章系列",
+        "group_en": "Active Citizen Badge Series",
+        "description_zh": ("細心閱讀33頁投影片，寫8句「情境＋自我保護」句子，"
+                           "用Gemini生成8格漫畫，上載成品等領袖批核。"),
+        "description_en": ("Read the33 slides, write8 situation + self-protection sentences, "
+                           "turn them into an8-panel comic with Gemini, and upload it for a "
+                           "leader's approval."),
+        "emoji": "🛡️",
+        "criteria_json": [
+            {"id": "c1", "zh": "已細心閱讀全部33頁保護兒童投影片",
+             "en": "Read all33 child-protection slides carefully"},
+            {"id": "c2", "zh": "已寫好8句「情境＋點樣保護自己」句子",
+             "en": "Wrote8 sentences: a situation + how you protect yourself"},
+            {"id": "c3", "zh": "已用Gemini生成8格漫畫並上載成品",
+             "en": "Made the8-panel comic with Gemini and uploaded it"},
+        ],
+        "order_index": 1,
+        "status": "published",
+    },
+]
+
+# Items whose submission lives on a purpose-built task page (file upload and
+# all) instead of the generic checklist form in the assessment list.
+TASK_PAGE_ENDPOINTS = {
+    "child-protection-comic": "scout_routes.child_protection_task",
+}
+
+
+def task_endpoint(item_id) -> str | None:
+    """The task-page endpoint for an item, or None for ordinary checklists."""
+    return TASK_PAGE_ENDPOINTS.get(str(item_id or ""))
+
+
 def _seed_catalog(st) -> list[dict]:
     """Add missing official catalogue entries, never overwrite leader edits."""
     rows = st.list("assessment_items")
     existing_ids = {str(row.get("id") or "") for row in rows}
     now = now_iso()
     missing = []
+    for item in BUILT_IN_OTHER_ITEMS:
+        if item["id"] in existing_ids:
+            continue
+        missing.append({**item, "art": "", "created_at": now, "updated_at": now})
     for index, badge in enumerate(MEMORY_BADGES, start=1):
         item_id = f"specialty-{badge['id']}"
         if item_id in existing_ids:

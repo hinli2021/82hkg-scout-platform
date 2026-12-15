@@ -48,7 +48,18 @@
             {% if item.latest and item.latest.status == 'rejected' and item.latest.leader_comment %}
               <div class="alert warn">{{ L('領袖評語：', 'Leader comment: ') }}{{ item.latest.leader_comment }}</div>
             {% endif %}
-            {% if item.latest and item.latest.status == 'pending' %}
+            {% if task_urls and task_urls.get(item.id) %}
+              {% if item.latest and item.latest.status == 'pending' %}
+                <p class="small muted">⏳ {{ L('已上載作品，等候領袖核實。', 'Artwork uploaded and waiting for a leader.') }}</p>
+                <a class="btn" href="{{ task_urls[item.id] }}">{{ L('查看任務頁', 'Open the task page') }}</a>
+              {% elif item.latest and item.latest.status == 'completed' %}
+                <p class="small ok">✓ {{ L('已獲領袖批核，考核完成。', 'Approved by a leader — assessment complete.') }}</p>
+                <a class="btn ghost" href="{{ task_urls[item.id] }}">{{ L('重看投影片', 'Review the slides') }}</a>
+              {% else %}
+                <p class="small muted">{{ L('讀投影片 → 寫8句 → 用 Gemini 生成8格漫畫 → 上載等批核。', 'Read the slides → write 8 sentences → make the 8-panel comic with Gemini → upload for approval.') }}</p>
+                <a class="btn primary" href="{{ task_urls[item.id] }}">▶ {{ L('開始任務', 'Start the task') }}</a>
+              {% endif %}
+            {% elif item.latest and item.latest.status == 'pending' %}
               <p class="small muted">{{ L('已提交清單，等候領袖核實。', 'Your checklist is submitted and waiting for a leader.') }}</p>
             {% elif item.latest and item.latest.status == 'completed' %}
               <p class="small ok">{{ L('已獲領袖批核，考核完成。', 'Approved by a leader — assessment complete.') }}</p>

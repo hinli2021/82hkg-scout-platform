@@ -184,3 +184,135 @@ def test_assessment_admin_validation_rejects_blank_or_unknown_category(leader_cl
     bad_category = leader_client.post("/leader/content/assessments", data={
         "category": "not-a-category", "title_zh": "錯誤類別", "status": "published"})
     assert bad_category.status_code == 400
+
+
+def test_child_protection_item_seeds_once_and_its_list_door_leads_to_the_task_page(
+        app, store, scout_client):
+    """The built-in 保護兒童章 ships with the code: it seeds conflict-safely,
+    appears under 其他考核, and submits from its own task page — the bare
+    checklist door only leads there and never files a record."""
+    from scout.assessments import catalog
+    first = [row for row in catalog(store) if row.get("id") == "child-protection-comic"]
+    assert len(first) == 1
+    item = first[0]
+    assert item["category"] == "other" and item["status"] == "published"
+    assert item["emoji"] == "🛡️" and len(item["criteria"]) == 3
+
+    # a second catalogue pass must not duplicate the seed
+    catalog(store)
+    assert len([row for row in store.list("assessment_items")
+                if row.get("id") == "child-protection-comic"]) == 1
+
+    page = scout_client.get("/assessments/other").get_data(as_text=True)
+    assert "保護兒童章" in page and "/assessments/child-protection" in page
+    assert "開始任務" in page
+
+    # the generic checklist door refuses: this item wants its task page
+    reply = scout_client.post("/badges/assessments/child-protection-comic/submit",
+                              data={"criteria_done": ["c1", "c2", "c3"]})
+    assert reply.status_code == 409
+    assert reply.get_json()["error"] == "assessment_task_page"
+    assert not store.list("assessment_records")
+
+
+def test_the_child_protection_task_page_carries_the_deck_and_the_gemini_door(
+        app, store, scout_client):
+    response = scout_client.get("/assessments/child-protection")
+    assert response.status_code == 200
+    page = response.get_data(as_text=True)
+    # all 33 slides, the swipe viewer, and the PDF fallback
+    assert "slide-01.png" in page and "slide-33.png" in page
+    assert "data-slide-viewer" in page and "data-slide-counter" in page
+    assert "deck.pdf" in page
+    # the writing instructions and the Gemini door
+    assert "8句" in page and "gemini.google.com/share/c7a6c378cd7c" in page
+    # the submission form: every criterion plus the artwork field
+    assert 'name="criteria_done"' in page and 'name="comic"' in page
+    # the deck itself ships as static assets the page really serves
+    for name in ("slide-01.png", "slide-17.png", "slide-33.png", "deck.pdf"):
+        asset = scout_client.get(f"/static/img/assessments/child-protection/{name}")
+        assert asset.status_code == 200, name
+
+
+def test_the_comic_upload_waits_for_a_leader_and_survives_a_return(
+        app, store, scout_client, leader_client):
+    import io
+    import pathlib
+    uploads = pathlib.Path(store.driver.uploads_dir)
+
+    # no artwork → no submission; artwork without the ticks → no submission
+    bare = scout_client.post("/assessments/child-protection/submit",
+                             data={"criteria_done": ["c1", "c2", "c3"]})
+    assert bare.status_code == 400 and bare.get_json()["error"] == "comic_file"
+    unticked = scout_client.post(
+        "/assessments/child-protection/submit",
+        data={"criteria_done": ["c1"],
+              "comic": (io.BytesIO(b"%PDF-1.4 fake"), "comic.pdf")})
+    assert unticked.status_code == 400
+    assert unticked.get_json()["error"] == "assessment_incomplete"
+    assert not store.list("assessment_records")
+
+    def file_upload(name):
+        return {"criteria_done": ["c1", "c2", "c3"],
+                "comic": (io.BytesIO(b"\x89PNG comic bytes"), name)}
+
+    submitted = scout_client.post("/assessments/child-protection/submit",
+                                  data=file_upload("my-comic.png"))
+    assert submitted.status_code == 200
+    payload = submitted.get_json()
+    assert payload["ok"] and payload["status"] == "pending"
+    records = [row for row in store.list("assessment_records")
+               if row.get("item_id") == "child-protection-comic"]
+    assert len(records) == 1
+    record = records[0]
+    assert record["status"] == "pending"
+    assert record["attachment_url"].startswith("/uploads/")
+    assert record["attachment_name"] == "my-comic.png"
+    assert len(record["checklist_json"]) == 3
+    first_name = record["attachment_url"].rsplit("/", 1)[-1]
+    assert (uploads / first_name).exists()
+
+    # still waiting → a second filing is refused
+    again = scout_client.post("/assessments/child-protection/submit",
+                              data=file_upload("second.png"))
+    assert again.status_code == 409
+
+    # the leader sees the artwork in the review queue
+    queue = leader_client.get("/leader/review").get_data(as_text=True)
+    assert "保護兒童章" in queue and "作品" in queue and first_name in queue
+
+    # sent back with a comment → the scout may hand in a new version
+    returned = leader_client.post(f"/leader/review/assessments/{record['id']}",
+                                  data={"action": "reject", "comment": "漫畫只得4格，請補做8格"})
+    assert returned.status_code == 200
+    assert store.get("assessment_records", record["id"])["status"] == "rejected"
+
+    resubmitted = scout_client.post("/assessments/child-protection/submit",
+                                    data=file_upload("my-comic-v2.png"))
+    assert resubmitted.status_code == 200
+    records = [row for row in store.list("assessment_records")
+               if row.get("item_id") == "child-protection-comic"]
+    assert len(records) == 2
+    latest = next(row for row in records if row.get("attachment_name") == "my-comic-v2.png")
+    assert latest["status"] == "pending"
+    # the returned version stays viewable in the decided history
+    assert (uploads / first_name).exists()
+
+    # approve the new one
+    approved = leader_client.post(f"/leader/review/assessments/{latest['id']}",
+                                  data={"action": "approve", "comment": "8格齊整"})
+    assert approved.status_code == 200
+    decided = store.get("assessment_records", latest["id"])
+    assert decided["status"] == "completed" and decided["decided_by"] == leader_client.id
+    assert decided["leader_comment"] == "8格齊整"
+
+    # completed → no more filings
+    final = scout_client.post("/assessments/child-protection/submit",
+                              data=file_upload("third.png"))
+    assert final.status_code == 409
+
+    # and the task page wears the approved state with the artwork on show
+    page = scout_client.get("/assessments/child-protection").get_data(as_text=True)
+    assert "保護兒童章完成" in page and "my-comic-v2" not in page  # shown via URL, not name
+    history = leader_client.get("/leader/review?status=decided").get_data(as_text=True)
+    assert "已批准" in history

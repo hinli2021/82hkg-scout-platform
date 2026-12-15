@@ -1,5 +1,22 @@
 {% extends 'base.html' %}
 {% from 'partials/macros.html' import empty_state, name_of, patrol_name, status_pill with context %}
+{% macro artwork(row) %}
+  {% if row.get('attachment_url') %}
+    {% set url = row.get('attachment_url') %}
+    {% set lower = url.lower() %}
+    <div class="small" style="margin-top:.4rem">
+      <strong>{{ L('作品：', 'Artwork: ') }}</strong>
+      {% if lower.endswith(('.png', '.jpg', '.jpeg', '.webp', '.avif')) %}
+        <a href="{{ url }}" target="_blank" rel="noopener">
+          <img src="{{ url }}" alt="{{ L('漫畫作品', 'Comic artwork') }}"
+               style="max-width:260px; width:100%; border-radius:10px; border:1px solid var(--line); display:block; margin-top:.35rem">
+        </a>
+      {% else %}
+        <a href="{{ url }}" target="_blank" rel="noopener">📎 {{ row.get('attachment_name') or L('開啟作品 PDF', 'Open artwork PDF') }}</a>
+      {% endif %}
+    </div>
+  {% endif %}
+{% endmacro %}
 {% block title %}{{ L('審批', 'Review') }}{% endblock %}
 {% block content %}
 <div class="page-head">
@@ -113,6 +130,7 @@
           {% if row.notes %}
             <div class="small"><strong>{{ L('童軍備註：', 'Scout note:') }}</strong> {{ row.notes }}</div>
           {% endif %}
+          {{ artwork(row) }}
         </div>
         <form method="post" action="{{ url_for('leader_routes.review_assessment', record_id=row.id) }}" style="margin-top:.7rem">
           <label class="field"><span>{{ L('評語（可選；退回時建議說明原因）', 'Comment (optional; explain why if returning)') }}</span>
@@ -142,6 +160,9 @@
             <span class="chip {{ 'ok' if row.status == 'completed' else 'danger' }}">{{ L('已批准', 'Approved') if row.status == 'completed' else L('已退回', 'Returned') }}</span>
           </div>
           {% if row.leader_comment %}<div class="review-body small">{{ L('評語：', 'Comment: ') }}{{ row.leader_comment }}</div>{% endif %}
+          {% if row.get('attachment_url') %}
+            <div class="review-body">{{ artwork(row) }}</div>
+          {% endif %}
         </div>
       {% endfor %}
     </div>
