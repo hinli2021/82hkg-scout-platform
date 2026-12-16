@@ -10,6 +10,7 @@ from scout import engine
 from scout.assessments import catalog
 
 
+from pathlib import Path
 def _item(store, item_id="specialty-camper"):
     catalog(store)
     return store.get("assessment_items", item_id)
@@ -220,8 +221,16 @@ def test_the_child_protection_task_page_runs_the_course_and_quiz(
     response = scout_client.get("/assessments/child-protection")
     assert response.status_code == 200
     page = response.get_data(as_text=True)
-    # the guided wizard: four steps, one page at a time
+    # the guided wizard: four steps, one page at a time — but the step rail
+    # lives on the cover screen only, as an overview of the course
     assert "data-wizard" in page and "data-step-rail" in page
+    assert (page.index('data-screen="start"') < page.index("data-step-rail")
+            < page.index('data-screen="course"'))
+    # hidden toggles really hide: .btn's display beats the UA [hidden] rule
+    # unless the wizard opts out (regression: 完成本課 showed from slide 1)
+    css = (Path(__file__).resolve().parent.parent / "static/styles.css").read_text(
+        encoding="utf-8")
+    assert ".child-protection [hidden] { display: none !important; }" in css
     # course = five lessons; every one of the 33 slides appears exactly once
     assert page.count('data-lesson="') == 5
     for n in range(1, 34):
