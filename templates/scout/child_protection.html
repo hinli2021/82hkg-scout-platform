@@ -85,6 +85,8 @@
 
     <div class="cave-card-wrap">
       <div class="cave-card" data-card aria-live="polite">
+        {# ══ 任務開始畫面 ═════════════════════════════════════════════ #}
+        <div class="wz-screen on" data-screen="start">
         <ol class="step-rail" data-step-rail>
           <li class="on" data-rail="1"><b>1</b><span>📖 {{ L('上堂', 'Course') }}</span></li>
           <li data-rail="2"><b>2</b><span>🧠 {{ L('小測', 'Quiz') }}</span></li>
@@ -92,8 +94,6 @@
           <li data-rail="4"><b>4</b><span>📤 {{ L('上載', 'Upload') }}</span></li>
         </ol>
 
-        {# ══ 任務開始畫面 ═════════════════════════════════════════════ #}
-        <div class="wz-screen on" data-screen="start">
           <span class="cave-kicker">{{ L('任務1/4 · 點樣玩', 'Task 1/4 · How to play') }}</span>
           <h2 class="cave-title">🛡️ {{ L('保護兒童章', 'Child Protection Badge') }}</h2>
           <p class="cave-line small">{{ L(item.description_zh, item.description_en) }}</p>

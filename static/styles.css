@@ -5058,22 +5058,26 @@ body.is-game main { padding-top: 6px; }
    ========================================================================== */
 .child-protection .cave-stage { background: #0b1424; }
 .child-protection .cave-picture { min-height: 7rem; }
+/* .btn { display: inline-flex } beats the UA [hidden] rule — without this the
+   完成本課 / 下一頁 buttons showed from the first slide. */
+.child-protection [hidden] { display: none !important; }
 .child-protection .cave-art-backdrop { background-size: cover; background-position: center; }
 .child-protection .cave-card-wrap {
   max-height: 62%;
-  background: linear-gradient(180deg, rgba(11, 20, 36, .94), rgba(6, 12, 24, .99));
+  background: linear-gradient(180deg, rgba(28, 43, 72, .97), rgba(18, 30, 52, .99));
   scrollbar-color: rgba(255, 209, 102, .6) transparent;
 }
 .child-protection .cave-card {
   width: min(54rem, 100%);
-  background: rgba(16, 26, 46, .78);
-  border-color: rgba(255, 255, 255, .18);
+  background: rgba(38, 56, 92, .92);
+  border-color: rgba(255, 255, 255, .26);
   padding: .8rem .95rem .9rem;
 }
 .child-protection .cave-card .btn.ghost { color: #e8eefb; border-color: rgba(255, 255, 255, .4); }
 .child-protection .cave-card .btn.ghost:hover { background: rgba(255, 255, 255, .14); }
 .child-protection .cave-card a { color: #9ec5ff; }
-.child-protection .cave-card .muted, .child-protection .cave-card .small { color: #b9c6e2; }
+.child-protection .cave-card .muted, .child-protection .cave-card .small { color: #ccd7ee; }
+.child-protection .cave-card .field .hint { color: #ccd7ee; }
 
 /* screens */
 .wz-screen { display: none; }
@@ -5086,7 +5090,7 @@ body.is-game main { padding-top: 6px; }
 .cave-card .step-rail { margin: 0 0 .7rem; gap: .35rem; }
 .cave-card .step-rail li {
   background: rgba(255, 255, 255, .08); border-color: rgba(255, 255, 255, .22);
-  color: #b9c6e2; padding: .4rem .3rem; font-size: .78rem;
+  color: #ccd7ee; padding: .4rem .3rem; font-size: .78rem;
 }
 .cave-card .step-rail li b { background: rgba(255, 255, 255, .28); }
 .cave-card .step-rail li.on { background: #ffd166; border-color: #ffd166; color: #2a2200; }
@@ -5117,7 +5121,13 @@ body.is-game main { padding-top: 6px; }
 .wz-points li { margin: .26rem 0; line-height: 1.6; }
 
 /* slide nav screen */
-.slide-bar { display: flex; align-items: center; justify-content: space-between; gap: .5rem; flex-wrap: wrap; }
+.slide-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: .5rem; flex-wrap: wrap;
+  background: rgba(255, 255, 255, .12); border: 1px solid rgba(255, 255, 255, .28);
+  border-radius: 12px; padding: .5rem .6rem;
+}
+.slide-bar .btn { color: #fff; }
+.slide-bar .btn.ghost { color: #eaf0ff; background: rgba(255, 255, 255, .14); border-color: rgba(255, 255, 255, .5); }
 .slide-count {
   background: rgba(255, 255, 255, .1); border: 1px solid rgba(255, 255, 255, .25);
   color: #ffe4a8; font-weight: 800; border-radius: 999px; padding: .3rem .9rem; font-size: .88rem;
@@ -5149,7 +5159,7 @@ body.is-game main { padding-top: 6px; }
 
 /* sentences — compact, fits one screen */
 .sent-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: .45rem; color: #fff; }
-.sent-count { font-weight: 800; color: #b9c6e2; }
+.sent-count { font-weight: 800; color: #ccd7ee; }
 .sent-count.ok { color: #7ed99a; }
 .sent-list { display: grid; grid-template-columns: 1fr; gap: .38rem; }
 @media (min-width: 720px) { .sent-list { grid-template-columns: 1fr 1fr; } }
@@ -5162,7 +5172,7 @@ body.is-game main { padding-top: 6px; }
   flex: 1; min-width: 0; border: 1.5px solid rgba(255, 255, 255, .28); border-radius: 9px;
   padding: .45rem .6rem; font-size: .88rem; background: rgba(255, 255, 255, .1); color: #fff;
 }
-.sent-row input::placeholder { color: #8fa0c2; }
+.sent-row input::placeholder { color: #aebcdf; }
 .sent-row input:focus { outline: none; border-color: #ffd166; background: rgba(255, 255, 255, .16); }
 .cave-card [data-sent-hint] { color: #ffe4a8; }
 
@@ -5177,7 +5187,7 @@ body.is-game main { padding-top: 6px; }
   border: 2px solid rgba(255, 255, 255, .35); line-height: 0; transition: transform .12s, border-color .12s; }
 .wz-example:hover { transform: translateY(-2px); border-color: #ffd166; }
 .wz-example img { height: 76px; width: auto; display: block; }
-.wz-examples-note { flex: 1 1 12rem; min-width: 10rem; color: #b9c6e2; line-height: 1.45; }
+.wz-examples-note { flex: 1 1 12rem; min-width: 10rem; color: #ccd7ee; line-height: 1.45; }
 
 /* upload */
 .req-list { display: flex; gap: .45rem; flex-wrap: wrap; margin-bottom: .55rem; }
