@@ -5157,6 +5157,10 @@ body.is-game main { padding-top: 6px; }
 .cave-card .quiz-score { color: #fff; }
 .cave-card .quiz-msg, .cave-card [data-quiz-msg] { color: #dbe5f7; }
 
+/* quiz fills the whole stage: no slide picture above the questions */
+.child-protection .cave-stage.no-picture .cave-picture { display: none; }
+.child-protection .cave-stage.no-picture .cave-card-wrap { flex: 1 1 auto; max-height: none; }
+
 /* sentences — compact, fits one screen */
 .sent-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: .45rem; color: #fff; }
 .sent-count { font-weight: 800; color: #ccd7ee; }
