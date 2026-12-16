@@ -88,7 +88,7 @@
         <ol class="step-rail" data-step-rail>
           <li class="on" data-rail="1"><b>1</b><span>📖 {{ L('上堂', 'Course') }}</span></li>
           <li data-rail="2"><b>2</b><span>🧠 {{ L('小測', 'Quiz') }}</span></li>
-          <li data-rail="3"><b>3</b><span>✍️ {{ L('寫8句', '8 sentences') }}</span></li>
+          <li data-rail="3"><b>3</b><span>✍️ {{ L('寫6句', '6 sentences') }}</span></li>
           <li data-rail="4"><b>4</b><span>📤 {{ L('上載', 'Upload') }}</span></li>
         </ol>
 
@@ -100,7 +100,7 @@
           <ol class="wz-how">
             <li>{{ L('上堂：5課課程，一課一畫面。', 'Course: five lessons, one screen at a time.') }}</li>
             <li>{{ L('小測：10題互動問答，答啱8題通關。', 'Quiz: ten questions — pass with eight right.') }}</li>
-            <li>{{ L('寫8句 → 貼去 Gemini 做漫畫。', 'Write 8 sentences → paste into Gemini for the comic.') }}</li>
+            <li>{{ L('寫6句 → 貼去 Gemini 做漫畫。', 'Write 6 sentences → paste into Gemini for the comic.') }}</li>
             <li>{{ L('上載作品，等領袖批核。', 'Upload the comic for a leader to approve.') }}</li>
           </ol>
           <p class="cave-line small" style="margin-top:.5rem">
@@ -179,21 +179,38 @@
               <p class="small" data-quiz-msg style="text-align:center"></p>
               <div style="display:flex; gap:.6rem; justify-content:center; flex-wrap:wrap">
                 <button class="btn ghost" type="button" data-quiz-retry hidden>↻ {{ L('再挑戰一次', 'Try again') }}</button>
-                <button class="btn primary" type="button" data-quiz-continue hidden>✅ {{ L('通關！去寫8句', 'Passed! Write 8 sentences') }} →</button>
+                <button class="btn primary" type="button" data-quiz-continue hidden>✅ {{ L('通關！去寫6句', 'Passed! Write 6 sentences') }} →</button>
               </div>
             </div>
           </div>
         </div>
 
-        {# ══ 任務3：寫8句 ═════════════════════════════════════════════ #}
+        {# ══ 任務3：寫6句 ═════════════════════════════════════════════ #}
         <div class="wz-screen" data-screen="sentences">
           <span class="cave-kicker">{{ L('任務3/4 · 每句＝一個情境＋你點保護自己', 'Task 3/4 · Each sentence = a situation + how you protect yourself') }}</span>
+          <div class="wz-examples">
+            <span class="wz-examples-label">🎨 {{ L('參考例子（按圖放大）：', 'Examples (tap to enlarge):') }}</span>
+            <a class="wz-example" href="{{ url_for('static', filename='img/assessments/child-protection/example-comic-1.jpg') }}"
+               target="_blank" rel="noopener">
+              <img src="{{ url_for('static', filename='img/assessments/child-protection/example-comic-1.jpg') }}"
+                   alt="{{ L('參考漫畫：陌生郵件威脅', 'Example comic: a threatening email') }}"
+                   width="1100" height="1471" loading="lazy">
+            </a>
+            <a class="wz-example" href="{{ url_for('static', filename='img/assessments/child-protection/example-comic-2.jpg') }}"
+               target="_blank" rel="noopener">
+              <img src="{{ url_for('static', filename='img/assessments/child-protection/example-comic-2.jpg') }}"
+                   alt="{{ L('參考漫畫：遊戲點數騙案', 'Example comic: a game-credit scam') }}"
+                   width="1100" height="1461" loading="lazy">
+            </a>
+            <span class="wz-examples-note small">{{ L('兩格例子：網絡威脅要即刻停、話俾大人知；「免費點數」要你先付錢＝騙案。用你嘅6句，生成你嘅漫畫！',
+                                                        'Two examples: stop and tell an adult when threatened online; “free credits” that ask for money first = a scam. Use your six sentences to make your own comic!') }}</span>
+          </div>
           <div class="sent-head">
-            <strong>{{ L('我的8句', 'My 8 sentences') }}</strong>
-            <span class="sent-count" data-sent-count>0 / 8</span>
+            <strong>{{ L('我的6句', 'My 6 sentences') }}</strong>
+            <span class="sent-count" data-sent-count>0 / 6</span>
           </div>
           <div class="sent-list">
-            {% for i in range(1, 9) %}
+            {% for i in range(1, 7) %}
               <label class="sent-row">
                 <b>{{ i }}</b>
                 <input type="text" data-sent="{{ i - 1 }}" maxlength="220"
@@ -202,11 +219,11 @@
             {% endfor %}
           </div>
           <div class="cave-actions">
-            <button class="btn primary" type="button" data-copy-gemini>📋 {{ L('複製8句並開 Gemini', 'Copy 8 sentences & open Gemini') }}</button>
+            <button class="btn primary" type="button" data-copy-gemini>📋 {{ L('複製6句並開 Gemini', 'Copy 6 sentences & open Gemini') }}</button>
             <button class="btn" type="button" data-goto-upload>✅ {{ L('去上載漫畫', 'Go upload the comic') }} →</button>
           </div>
           <p class="cave-line small" data-sent-hint style="margin:.5rem 0 0">
-            💡 {{ L('寫好8句 → 複製 → 貼去 Gemini → 生成8格漫畫 → 下載，翻返嚟按「去上載」。', 'Write all eight → copy → paste into Gemini → get the comic → download, then come back and press “upload”.') }}
+            💡 {{ L('寫好6句 → 複製 → 貼去 Gemini → 生成漫畫 → 下載，翻返嚟按「去上載」。', 'Write all six → copy → paste into Gemini → get the comic → download, then come back and press “upload”.') }}
           </p>
         </div>
 
@@ -282,7 +299,7 @@
     }
   } catch (e) {}
   if (!Array.isArray(state.done) || state.done.length !== 5) state.done = [false, false, false, false, false];
-  if (!Array.isArray(state.sents) || state.sents.length !== 8) state.sents = ["", "", "", "", "", "", "", ""];
+  if (!Array.isArray(state.sents) || state.sents.length !== 6) state.sents = ["", "", "", "", "", ""];
   function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
 
   var screens = root.querySelectorAll('[data-screen]');
@@ -324,7 +341,7 @@
     else if (v === 'intro') text = '第 ' + (state.lesson + 1) + ' / 5 課 · 今課重點';
     else if (v === 'slide') text = '第 ' + (state.lesson + 1) + ' / 5 課 · 投影片 ' + (state.slide + 1) + ' / ' + COUNTS[state.lesson];
     else if (v === 'quiz') text = state.qi >= TOTAL_Q ? '🧠 小測 · 結果' : '🧠 小測 ' + (state.qi + 1) + ' / ' + TOTAL_Q;
-    else if (v === 'sentences') text = '✍️ 寫8句 · ' + state.sents.filter(function (s) { return s.trim(); }).length + ' / 8';
+    else if (v === 'sentences') text = '✍️ 寫6句 · ' + state.sents.filter(function (s) { return s.trim(); }).length + ' / 6';
     else text = latestStatus ? (latestStatus === 'completed' ? '✓ 已完成' : latestStatus === 'pending' ? '⏳ 等候批核' : '📤 重新上載') : '📤 上載作品';
     if (hudMid) hudMid.textContent = text;
   }
@@ -560,13 +577,13 @@
   });
   root.querySelector('[data-quiz-continue]').addEventListener('click', function () { showView('sentences'); });
 
-  /* ── 8句 ──────────────────────────────────────────────── */
+  /* ── 6句 ──────────────────────────────────────────────── */
   var sentInputs = root.querySelectorAll('[data-sent]');
   var sentCount = root.querySelector('[data-sent-count]');
   function refreshSents() {
     var n = state.sents.filter(function (s) { return s.trim().length > 0; }).length;
-    sentCount.textContent = n + ' / 8';
-    sentCount.classList.toggle('ok', n === 8);
+    sentCount.textContent = n + ' / 6';
+    sentCount.classList.toggle('ok', n === 6);
     setHud();
     save();
   }
@@ -580,11 +597,11 @@
   }
 
   root.querySelector('[data-copy-gemini]').addEventListener('click', function () {
-    if (!sentsFilled()) { flashHint('❌ 請先寫齊8句（每句都要填）。'); return; }
+    if (!sentsFilled()) { flashHint('❌ 請先寫齊6句（每句都要填）。'); return; }
     var text = sentencesText();
     function openGem() {
       window.open({{ gemini_url | tojson }}, '_blank', 'noopener');
-      flashHint('✅ 已複製8句！貼到 Gemini 就可以生成8格漫畫。');
+      flashHint('✅ 已複製6句！貼到 Gemini 就可以生成漫畫。');
     }
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(openGem, function () { fallbackCopy(text); openGem(); });
@@ -603,11 +620,11 @@
   }
 
   root.querySelector('[data-goto-upload]').addEventListener('click', function () {
-    if (!sentsFilled()) { flashHint('❌ 請先寫齊8句（每句都要填）。'); return; }
+    if (!sentsFilled()) { flashHint('❌ 請先寫齊6句（每句都要填）。'); return; }
     showView('upload');
   });
 
-  /* ── 上載：自動帶入8句＋成績 ─────────────────────────── */
+  /* ── 上載：自動帶入6句＋成績 ─────────────────────────── */
   function fillNotes() {
     var ta = root.querySelector('[data-notes]');
     if (!ta) return;

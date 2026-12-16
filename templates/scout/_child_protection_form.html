@@ -2,16 +2,16 @@
 <div class="req-list" data-req-list>
   <span class="req done">✅ {{ L('5課課程', '5 lessons') }}</span>
   <span class="req done">✅ {{ L('小測通關', 'Quiz passed') }}</span>
-  <span class="req done">✅ {{ L('8句已寫', '8 sentences') }}</span>
+  <span class="req done">✅ {{ L('6句已寫', '6 sentences') }}</span>
 </div>
 <form method="post" action="{{ url_for('scout_routes.child_protection_submit') }}"
       enctype="multipart/form-data" data-comic-form>
   {% for criterion in item.criteria %}
     <input type="hidden" name="criteria_done" value="{{ criterion.id }}">
   {% endfor %}
-  <label class="field"><span>{{ L('我的8句（已自動帶入，可修改）', 'Your 8 sentences (pre-filled — editable)') }}</span>
+  <label class="field"><span>{{ L('我的6句（已自動帶入，可修改）', 'Your 6 sentences (pre-filled — editable)') }}</span>
     <textarea name="notes" maxlength="2000" rows="4" data-notes
-              placeholder="{{ L('小測驗成績同8句會自動放喺呢度。', 'Your quiz score and 8 sentences go here.') }}"></textarea></label>
+              placeholder="{{ L('小測驗成績同6句會自動放喺呢度。', 'Your quiz score and 6 sentences go here.') }}"></textarea></label>
   <label class="field" style="margin-top:.5rem">
     <span>{{ L('漫畫成品（圖片或 PDF，不超過 4MB）', 'Comic file (image or PDF, up to 4 MB)') }}</span>
     <input type="file" name="comic" accept="image/png,image/jpeg,image/webp,application/pdf" required>

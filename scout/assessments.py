@@ -60,19 +60,19 @@ BUILT_IN_OTHER_ITEMS = [
         "title_en": "Child Protection Badge",
         "group_zh": "積極公民獎章系列",
         "group_en": "Active Citizen Badge Series",
-        "description_zh": ("細心閱讀33頁投影片，寫8句「情境＋自我保護」句子，"
-                           "用Gemini生成8格漫畫，上載成品等領袖批核。"),
-        "description_en": ("Read the33 slides, write8 situation + self-protection sentences, "
-                           "turn them into an8-panel comic with Gemini, and upload it for a "
+        "description_zh": ("細心閱讀33頁投影片，寫6句「情境＋自我保護」句子，"
+                           "用Gemini生成漫畫，上載成品等領袖批核。"),
+        "description_en": ("Read the33 slides, write6 situation + self-protection sentences, "
+                           "turn them into a comic with Gemini, and upload it for a "
                            "leader's approval."),
         "emoji": "🛡️",
         "criteria_json": [
             {"id": "c1", "zh": "已細心閱讀全部33頁保護兒童投影片",
              "en": "Read all33 child-protection slides carefully"},
-            {"id": "c2", "zh": "已寫好8句「情境＋點樣保護自己」句子",
-             "en": "Wrote8 sentences: a situation + how you protect yourself"},
-            {"id": "c3", "zh": "已用Gemini生成8格漫畫並上載成品",
-             "en": "Made the8-panel comic with Gemini and uploaded it"},
+            {"id": "c2", "zh": "已寫好6句「情境＋點樣保護自己」句子",
+             "en": "Wrote6 sentences: a situation + how you protect yourself"},
+            {"id": "c3", "zh": "已用Gemini生成漫畫並上載成品",
+             "en": "Made the comic with Gemini and uploaded it"},
         ],
         "order_index": 1,
         "status": "published",
@@ -92,13 +92,27 @@ def task_endpoint(item_id) -> str | None:
 
 
 def _seed_catalog(st) -> list[dict]:
-    """Add missing official catalogue entries, never overwrite leader edits."""
+    """Add missing official catalogue entries, never overwrite leader edits.
+
+    Exception: the code-shipped BUILT_IN_OTHER_ITEMS copy is owned by this file
+    (the task page hard-codes matching wording), so when a stored row differs
+    on those fields we refresh them — wording changes reach deployed databases
+    on the next boot instead of leaving stale text behind.
+    """
     rows = st.list("assessment_items")
     existing_ids = {str(row.get("id") or "") for row in rows}
     now = now_iso()
     missing = []
+    refresh = []
+    owned_fields = ("title_zh", "title_en", "group_zh", "group_en",
+                    "description_zh", "description_en", "emoji",
+                    "criteria_json", "status", "order_index")
     for item in BUILT_IN_OTHER_ITEMS:
         if item["id"] in existing_ids:
+            existing = next(r for r in rows if str(r.get("id")) == item["id"])
+            changed = {k: item[k] for k in owned_fields if existing.get(k) != item.get(k)}
+            if changed:
+                refresh.append({**existing, **changed, "updated_at": now})
             continue
         missing.append({**item, "art": "", "created_at": now, "updated_at": now})
     for index, badge in enumerate(MEMORY_BADGES, start=1):
@@ -138,6 +152,11 @@ def _seed_catalog(st) -> list[dict]:
             for row in missing:
                 st.insert("assessment_items", row)
         rows.extend(missing)
+    for row in refresh:
+        # id-keyed update on every driver; only reached when the shipped copy
+        # actually differs from what is stored.
+        st.update("assessment_items", row.get("id"), row)
+        rows = [row if str(r.get("id")) == row.get("id") else r for r in rows]
     return rows
 
 
