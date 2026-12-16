@@ -240,9 +240,9 @@ def test_the_child_protection_task_page_runs_the_course_and_quiz(
     # the interactive quiz is built from the deck's own content, runs as a
     # mastery check (every question right), and hides the slide picture
     assert "data-quiz" in page
-    assert "全部答啱先過關" in page
+    assert "全部答對方可過關" in page
     assert "data-score-pass" not in page          # no more 8/10 pass mark
-    assert "騙徒就係用假身份嚟呃人" in page        # why-wrong reason for Q1
+    assert "騙徒正是利用假身份欺騙他人" in page        # why-wrong reason for Q1
     assert "v === 'quiz' || v === 'sentences'" in page   # quiz + sentences drop the PPT picture
     assert "height: 132px" in css                # examples are big enough to read
     assert "wz-lightbox" in page                 # comics enlarge in-page, no 2nd tab
@@ -251,8 +251,8 @@ def test_the_child_protection_task_page_runs_the_course_and_quiz(
     assert "cave-exit-overlay" in page           # leaving asks for confirmation
     assert "data-cp-leave" in page
     assert "data-cheer" in page                  # cave-style tap cheers
-    assert "網上識嘅朋友，可能用假相" in page          # quiz question (slide 7/10)
-    assert "六步處理法嘅第一步係邊一步？" in page      # quiz question (slide 20)
+    assert "在網上認識的朋友，可能用假照片" in page          # quiz question (slide 7/10)
+    assert "六步處理法的第一步是哪一步？" in page      # quiz question (slide 20)
     assert "2755 1122 防止虐待兒童會" in page          # quiz option (slide 23)
     # the eight-sentence step and the Gemini door
     assert page.count('data-sent="') == 6

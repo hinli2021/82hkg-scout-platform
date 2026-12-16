@@ -11,12 +11,12 @@
   {% endfor %}
   <label class="field"><span>{{ L('我的6句（已自動帶入，可修改）', 'Your 6 sentences (pre-filled — editable)') }}</span>
     <textarea name="notes" maxlength="2000" rows="4" data-notes
-              placeholder="{{ L('小測驗成績同6句會自動放喺呢度。', 'Your quiz score and 6 sentences go here.') }}"></textarea></label>
+              placeholder="{{ L('小測驗成績與6句會自動放入此處。', 'Your quiz score and 6 sentences go here.') }}"></textarea></label>
   <label class="field" style="margin-top:.5rem">
     <span>{{ L('漫畫成品（圖片或 PDF，不超過 4MB）', 'Comic file (image or PDF, up to 4 MB)') }}</span>
     <input type="file" name="comic" accept="image/png,image/jpeg,image/webp,application/pdf" required>
   </label>
-  <p class="muted small" style="margin:.25rem 0 0">{{ L('大過3.5MB嘅圖片會自動壓縮；PDF 請先確保細過 4MB。', 'Images over 3.5 MB are compressed automatically; keep PDFs under 4 MB.') }}</p>
+  <p class="muted small" style="margin:.25rem 0 0">{{ L('大於3.5MB的圖片會自動壓縮；PDF 請確保不超過 4MB。', 'Images over 3.5 MB are compressed automatically; keep PDFs under 4 MB.') }}</p>
   <div class="cave-actions">
     <button class="btn primary" type="submit">📨 {{ L('上載並提交批核', 'Upload and submit for approval') }}</button>
   </div>
