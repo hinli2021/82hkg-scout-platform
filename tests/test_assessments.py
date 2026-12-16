@@ -215,16 +215,25 @@ def test_child_protection_item_seeds_once_and_its_list_door_leads_to_the_task_pa
     assert not store.list("assessment_records")
 
 
-def test_the_child_protection_task_page_carries_the_deck_and_the_gemini_door(
+def test_the_child_protection_task_page_runs_the_course_and_quiz(
         app, store, scout_client):
     response = scout_client.get("/assessments/child-protection")
     assert response.status_code == 200
     page = response.get_data(as_text=True)
-    # all 33 slides, the swipe viewer, and the PDF fallback
-    assert "slide-01.png" in page and "slide-33.png" in page
-    assert "data-slide-viewer" in page and "data-slide-counter" in page
+    # the guided wizard: four steps, one page at a time
+    assert "data-wizard" in page and "data-step-rail" in page
+    # course = five lessons; every one of the 33 slides appears exactly once
+    assert page.count('data-lesson="') == 5
+    for n in range(1, 34):
+        assert page.count(f"slide-{n:02d}.png") == 1, n
     assert "deck.pdf" in page
-    # the writing instructions and the Gemini door
+    # the interactive quiz is built from the deck's own content
+    assert "data-quiz" in page
+    assert "網上識嘅朋友，可能用假相" in page          # quiz question (slide 7/10)
+    assert "六步處理法嘅第一步係邊一步？" in page      # quiz question (slide 20)
+    assert "2755 1122 防止虐待兒童會" in page          # quiz option (slide 23)
+    # the eight-sentence step and the Gemini door
+    assert page.count('data-sent="') == 8
     assert "8句" in page and "gemini.google.com/share/c7a6c378cd7c" in page
     # the submission form: every criterion plus the artwork field
     assert 'name="criteria_done"' in page and 'name="comic"' in page

@@ -27,6 +27,38 @@
   {{ streak_chip(stats.streak_current) }}
 {% endblock %}
 {% block content %}
+{% set lessons = [
+  {"t": "開場：今日任務與公約", "a": 1, "b": 5, "points": [
+    "今日四個任務：睇片15分鐘 · 玩遊戲15分鐘 · 查個案40分鐘 · 齊分享20分鐘。",
+    "集會公約三件事：可以隨時休息（舉手出去抖，唔需要解釋）；唔講別人嘅私事（用「個案中嘅同學」）；尊重每一個人。",
+    "有需要可以找團長、支部領袖或學校社工——你唔需要一個人面對。",
+    "熱身投票：A/B/C三個情境，投票之前先諗清楚「有問題定冇問題？」"]},
+  {"t": "認識四種侵害（一）：網絡侵害 · 真定假", "a": 5, "b": 11, "points": [
+    "兒童虐待＝對18歲以下嘅人做出危害或損害身心健康嘅事；「冇做嘅事」都算虐待（唔俾食飯、有病唔帶你睇醫生、留你一個人在家）。",
+    "四個危險訊號：網絡侵害 · 身體傷害 · 性罪行 · 詐騙。",
+    "網絡侵害：網上「朋友」可能用假相假身份；有人叫你開視像、影相、講秘密→立即停止；有人用你嘅相威脅→唔好俾錢，立即話俾大人知。",
+    "金句：「唔好不好意思，我要走先。」——你永遠有權離開任何對話。",
+    "真定假四題答案：1真 · 2假 · 3假 · 4假（男仔一樣係受害者；借戶口收錢＝洗黑錢）。"]},
+  {"t": "認識四種侵害（二）：身體 · 性 · 詐騙 + 警號", "a": 11, "b": 19, "points": [
+    "身體傷害：打、罰企通宵、唔俾食飯都唔係「教導」——香港法律沒有「適度體罰」嘅豁免。",
+    "泳衣規則：泳衣遮住嘅地方係私隱部位，任何人都唔可以摸、睇、叫你影相——包括熟人；「呢個係我哋嘅秘密」一定要講出來。",
+    "詐騙：免費禮物背後要你付錢；借出銀行戶口幫人收錢＝洗黑錢，會被捕。",
+    "分一分判斷三問：①有冇正當理由？②你同意嗎？③會唔會令你唔舒服？一個事件可以同時屬於幾種侵害。",
+    "身體會說話：唔知點嚟嘅傷痕、突然唔想返學、長期驚青失眠、深夜刪訊息……留意到、講出來已經足夠，唔需要自己證明。"]},
+  {"t": "遇到危險點做：六步 · S.T.O.P. · 求助", "a": 19, "b": 25, "points": [
+    "六步處理法：①保持冷靜 ②去安全地方 ③話俾大人知 ④報警999 ⑤講清楚細節 ⑥陪伴支持。",
+    "S.T.O.P.：Stop立即停止（唔再傳相、唔好俾錢）· Take proof保留證據（截圖）· Open up告訴成人 · Protect保護自己（錯不在你）。",
+    "朋友求助：應該先聽、講「多謝你話俾我知」、「唔係你嘅錯」、陪佢找大人；唔應該承諾絕對保密、追問細節、責怪佢。",
+    "記住最少一個號碼：999緊急 · 2343 2255社署熱線 · 2755 1122防止虐待兒童會 · 18222防騙易。",
+    "2026年1月20日起《強制舉報虐待兒童條例》生效：25類專業人員必須舉報——你話俾大人知，係啟動保護，唔係「搞大件事」。"]},
+  {"t": "真實個案 · 五問框架 · 總結", "a": 25, "b": 34, "points": [
+    "五問框架：①發生咗咩事 ②點解會發生 ③有咩警號被忽略 ④應該點處理 ⑤點樣預防。",
+    "三個真實個案：裸聊勒索（2024年本港2,434宗）· 屯門5歲女童被虐（133處傷痕）· 日常「機會型」侵害（加害者不一定陌生、不一定成年）。",
+    "總結三件事：識別四種侵害 · 求助（六步＋電話） · 講出來（唔係出賣，係啟動保護）。",
+    "童軍規律第一條：「童軍是可信賴的。」——包括在朋友有危險時，做那個肯講出來嘅童軍。",
+    "本週小行動：把2343 2255或2755 1122存入電話，並問一位你信任嘅大人：「如果我遇到麻煩，可以找你嗎？」"]}
+] %}
+{% set gemini_url = 'https://gemini.google.com/share/c7a6c378cd7c?social_preview=false&skid=f298f2c9-7e12-46aa-835d-78cba286accd' %}
 <div class="page-head">
   <div>
     <div class="crumbs">
@@ -54,104 +86,487 @@
   {{ comic_preview(latest) }}
 {% endif %}
 
-{# ── 第一步：讀投影片 ─────────────────────────────────────────────────── #}
-<div class="section-title"><h2>📖 {{ L('第一步：細心讀投影片（33頁）', 'Step 1: Read the slides carefully (33 pages)') }}</h2></div>
-<div class="slide-viewer" data-slide-viewer>
-  <div class="slide-track" data-slide-track>
-    {% for n in range(1, 34) %}
-      <figure class="slide-frame">
-        <img src="{{ url_for('static', filename='img/assessments/child-protection/slide-%02d.png' % n) }}"
-             alt="{{ L('投影片', 'Slide') }} {{ n }} / 33"
-             width="1920" height="1080" loading="{{ 'eager' if n == 1 else 'lazy' }}">
-      </figure>
-    {% endfor %}
-  </div>
-  <div class="slide-bar">
-    <button class="btn" type="button" data-slide-prev aria-label="{{ L('上一頁', 'Previous slide') }}">‹</button>
-    <span class="small" data-slide-counter style="min-width:4.5rem; text-align:center">1 / 33</span>
-    <button class="btn" type="button" data-slide-next aria-label="{{ L('下一頁', 'Next slide') }}">›</button>
-    <a class="btn ghost" href="{{ url_for('static', filename='img/assessments/child-protection/deck.pdf') }}"
-       target="_blank" rel="noopener">📄 {{ L('開啟 PDF 版', 'Open the PDF') }}</a>
-  </div>
-</div>
-<p class="muted small" style="margin:.4rem 0 0">👉 {{ L('左右滑動或按 ‹ › 翻頁；讀晒33頁先去下一步。', 'Swipe or press ‹ › to turn the pages; read all 33 before moving on.') }}</p>
-
-{# ── 第二步：寫8句 ───────────────────────────────────────────────────── #}
-<div class="section-title"><h2>✍️ {{ L('第二步：寫8句「情境＋自我保護」', 'Step 2: Write your 8 sentences') }}</h2></div>
-<div class="card">
-  <ul class="small" style="margin:0; padding-left:1.2rem; line-height:1.7">
-    <li>{{ L('每一句 = 一個情境 + 你會點樣保護自己（用投影片學到嘅方法），一共8句。',
-             'Each sentence = one situation + how you would protect yourself (using what the slides taught) — eight in total.') }}</li>
-    <li>{{ L('儘量涵蓋四種侵害：網絡侵害、身體傷害、性罪行、詐騙。',
-             'Try to cover all four kinds: online harm, physical harm, sexual harm and fraud.') }}</li>
-    <li>{{ L('可以用：六步處理法、S.T.O.P.、泳衣規則、五問框架、求助熱線（999 / 2343 2255 / 2755 1122）。',
-             'Draw on the six-step process, S.T.O.P., the swimsuit rule, the five-question frame and the helplines (999 / 2343 2255 / 2755 1122).') }}</li>
-    <li>{{ L('例：「如果有網友叫你開視像換衫，我會立即停止對話、截圖保留證據，然後話俾爸媽或者團長知。」',
-             'Example: “If an online friend asks you to turn on video and change clothes, I would stop the chat at once, screenshot the proof, then tell a parent or my leader.”') }}</li>
-  </ul>
-</div>
-
-{# ── 第三步：Gemini 生成漫畫 ─────────────────────────────────────────── #}
-<div class="section-title"><h2>🎨 {{ L('第三步：用 Gemini 生成8格漫畫', 'Step 3: Make the 8-panel comic with Gemini') }}</h2></div>
-<div class="card">
-  <ol class="small" style="margin:0 0 .7rem; padding-left:1.2rem; line-height:1.7">
-    <li>{{ L('按下面的按鈕開 Gemini（會開新視窗）。', 'Press the button below to open Gemini (new window).') }}</li>
-    <li>{{ L('把你寫好的8句貼上去，叫它畫成一格一格的8格漫畫。', 'Paste your eight sentences and ask for an eight-panel comic.') }}</li>
-    <li>{{ L('完成後下載漫畫，或者截圖保存。', 'When it is done, download the comic or save it as a screenshot.') }}</li>
+<div class="wizard" data-wizard
+     data-latest-status="{{ latest.status if latest else '' }}"
+     data-score-pass="8">
+  {# ── 步驟橫欄 ────────────────────────────────────────────────────── #}
+  <ol class="step-rail" data-step-rail>
+    <li class="on" data-rail="1"><b>1</b><span>📖 {{ L('上堂', 'Course') }}</span></li>
+    <li data-rail="2"><b>2</b><span>🧠 {{ L('小測', 'Quiz') }}</span></li>
+    <li data-rail="3"><b>3</b><span>✍️ {{ L('寫8句', '8 sentences') }}</span></li>
+    <li data-rail="4"><b>4</b><span>📤 {{ L('上載', 'Upload') }}</span></li>
   </ol>
-  <a class="btn primary" href="https://gemini.google.com/share/c7a6c378cd7c?social_preview=false&amp;skid=f298f2c9-7e12-46aa-835d-78cba286accd"
-     target="_blank" rel="noopener">✨ {{ L('開 Gemini，貼上我的8句', 'Open Gemini and paste my 8 sentences') }}</a>
-</div>
 
-{# ── 第四步：上載 ────────────────────────────────────────────────────── #}
-<div class="section-title"><h2>📤 {{ L('第四步：上載作品等領袖批核', 'Step 4: Upload for a leader’s approval') }}</h2></div>
-{% if not latest or latest.status == 'rejected' %}
-  <div class="card">
-    <form method="post" action="{{ url_for('scout_routes.child_protection_submit') }}"
-          enctype="multipart/form-data" data-comic-form>
-      <p class="small muted" style="margin:0 0 .5rem">{{ L('請確認以下每項都已完成：', 'Confirm that you have completed every requirement:') }}</p>
-      <div class="stack" style="gap:.4rem">
-        {% for criterion in item.criteria %}
-          <label class="task-row" style="cursor:pointer">
-            <input type="checkbox" name="criteria_done" value="{{ criterion.id }}" required>
-            <span>{{ L(criterion.zh, criterion.en) }}</span>
+  {# ══ 任務1：課程（5課，一課一頁） ═══════════════════════════════ #}
+  <section class="wizard-panel on" data-panel="1">
+    <div class="card flow-intro">
+      <p class="small" style="margin:0 0 .4rem"><strong>{{ L('點樣玩（4個任務，逐個來）：', 'How it works (four tasks, one at a time):') }}</strong></p>
+      <ol class="small" style="margin:0; padding-left:1.2rem; line-height:1.8">
+        <li>{{ L('上堂：5課短課程，每課有重點同投影片，看完一課先去下一課。', 'Course: five short lessons — key points plus the slides; finish one lesson to reach the next.') }}</li>
+        <li>{{ L('小測驗：10條互動題目，即時對答案，答啱8題就通關。', 'Quiz: ten interactive questions with instant answers — get eight right to pass.') }}</li>
+        <li>{{ L('寫8句：每句＝一個情境＋你會點保護自己。', 'Write 8 sentences: each = one situation + how you protect yourself.') }}</li>
+        <li>{{ L('Gemini做漫畫 → 上載作品等領袖批核。', 'Make the comic with Gemini → upload it for a leader to approve.') }}</li>
+      </ol>
+      <p class="small muted" style="margin:.5rem 0 0">
+        📄 <a href="{{ url_for('static', filename='img/assessments/child-protection/deck.pdf') }}"
+              target="_blank" rel="noopener">{{ L('想重睇？開啟完整投影片 PDF', 'Want the whole deck? Open the PDF') }}</a>
+      </p>
+    </div>
+
+    <div class="lesson-dots" data-lesson-dots>
+      {% for lesson in lessons %}
+        <button type="button" class="lesson-dot{% if loop.first %} on{% endif %}" data-goto-lesson="{{ loop.index0 }}">
+          {{ L('課', 'L') }}{{ loop.index }}
+        </button>
+      {% endfor %}
+    </div>
+
+    {% for lesson in lessons %}
+    <section class="wizard-panel lesson-panel{% if loop.first %} on{% endif %}" data-lesson="{{ loop.index0 }}">
+      <div class="lesson-head">
+        <span class="lesson-badge">📚 {{ L('第', 'Lesson ') }}{{ loop.index }}{{ L('課', '') }}</span>
+        <h2 style="margin:0">{{ lesson.t }}</h2>
+      </div>
+      <div class="key-points">
+        <strong>💡 {{ L('今課重點', 'Key points') }}</strong>
+        <ul>
+          {% for p in lesson.points %}<li>{{ p }}</li>{% endfor %}
+        </ul>
+      </div>
+      <p class="small muted" style="margin:.6rem 0 .2rem">
+        👉 {{ L('由上而下看完本課所有投影片，然後按綠色掣完成本課。', 'Scroll through every slide in this lesson, then press the green button.') }}
+      </p>
+      <div class="lesson-slides">
+        {% for n in range(lesson.a, lesson.b) %}
+          <img src="{{ url_for('static', filename='img/assessments/child-protection/slide-%02d.png' % n) }}"
+               alt="{{ L('投影片', 'Slide') }} {{ n }} / 33"
+               width="1920" height="1080" loading="{{ 'eager' if n == 1 else 'lazy' }}">
+        {% endfor %}
+      </div>
+      <div class="lesson-foot">
+        <button class="btn ghost" type="button" data-lesson-prev{% if loop.first %} disabled{% endif %}>← {{ L('上一課', 'Previous') }}</button>
+        <span class="small muted">{{ L('第', 'Lesson ') }}{{ loop.index }}{{ L(' / 5', ' of 5') }}</span>
+        <button class="btn primary" type="button" data-lesson-done>
+          {% if loop.last %}🎉 {{ L('完成課程，開小測驗！', 'Course done — start the quiz!') }}
+          {% else %}{{ L('完成本課 →', 'Lesson done →') }}{% endif %}
+        </button>
+      </div>
+    </section>
+    {% endfor %}
+  </section>
+
+  {# ══ 任務2：互動小測驗 ═══════════════════════════════════════════ #}
+  <section class="wizard-panel" data-panel="2">
+    <div class="card flow-intro">
+      <p class="small" style="margin:0">
+        <strong>🧠 {{ L('互動小測驗：10條題目，即時對答案＋解釋。', 'Interactive quiz: ten questions with instant answers and explanations.') }}</strong><br>
+        {{ L('答啱8題或以上就通關！答錯唔緊要——睇埋解釋再試。', 'Pass with 8 out of 10. Wrong answers show an explanation so you learn as you play.') }}
+      </p>
+    </div>
+
+    <div class="quiz-card" data-quiz>
+      <div class="quiz-top">
+        <span class="quiz-counter" data-quiz-counter>1 / 10</span>
+        <div class="quiz-track"><div class="quiz-fill" data-quiz-fill style="width:0%"></div></div>
+        <span class="quiz-streak" data-quiz-streak></span>
+      </div>
+
+      <div class="quiz-live" data-quiz-live>
+        <p class="quiz-q" data-quiz-q></p>
+        <div class="quiz-opts" data-quiz-opts></div>
+        <div class="quiz-feedback" data-quiz-feedback hidden></div>
+        <div class="quiz-next" data-quiz-next-wrap hidden style="text-align:right">
+          <button class="btn primary" type="button" data-quiz-next>下一題 →</button>
+        </div>
+      </div>
+
+      <div class="quiz-result" data-quiz-result hidden>
+        <div class="quiz-score" data-quiz-scoretext></div>
+        <div class="quiz-stars" data-quiz-stars></div>
+        <p class="small" data-quiz-msg style="text-align:center"></p>
+        <div style="display:flex; gap:.6rem; justify-content:center; flex-wrap:wrap">
+          <button class="btn ghost" type="button" data-quiz-retry hidden>↻ {{ L('再挑戰一次', 'Try again') }}</button>
+          <button class="btn primary" type="button" data-quiz-continue hidden>✅ {{ L('通關！去寫8句 →', 'Passed! Write your 8 sentences →') }}</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  {# ══ 任務3：寫8句 ═════════════════════════════════════════════════ #}
+  <section class="wizard-panel" data-panel="3">
+    <div class="card flow-intro">
+      <p class="small" style="margin:0 0 .4rem"><strong>✍️ {{ L('寫8句「情境＋自我保護」', 'Write 8 sentences: situation + self-protection') }}</strong></p>
+      <ul class="small" style="margin:0; padding-left:1.2rem; line-height:1.7">
+        <li>{{ L('每一句＝一個情境＋你會點樣保護自己（用課程學到嘅方法），一共8句。', 'Each sentence = one situation + how you would protect yourself using what you learned — eight in total.') }}</li>
+        <li>{{ L('儘量涵蓋四種侵害：網絡侵害、身體傷害、性罪行、詐騙。', 'Try to cover all four kinds: online harm, physical harm, sexual harm and fraud.') }}</li>
+        <li>{{ L('可以用：六步處理法、S.T.O.P.、泳衣規則、五問框架、求助熱線（999 / 2343 2255 / 2755 1122）。', 'Draw on the six-step process, S.T.O.P., the swimsuit rule, the five-question frame and the helplines.') }}</li>
+        <li>{{ L('例：「如果有網友叫你開視像換衫，我會立即停止對話、截圖保留證據，然後話俾爸媽或者團長知。」', 'Example: “If an online friend asks you to turn on video and change clothes, I would stop the chat at once, screenshot the proof, then tell a parent or my leader.”') }}</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <div class="sent-head">
+        <strong>{{ L('我的8句', 'My 8 sentences') }}</strong>
+        <span class="sent-count" data-sent-count>0 / 8</span>
+      </div>
+      <div class="sent-list">
+        {% for i in range(1, 9) %}
+          <label class="sent-row">
+            <b>{{ i }}</b>
+            <input type="text" data-sent="{{ i - 1 }}" maxlength="220"
+                   placeholder="{{ L('情境：… 我會…', 'Situation: … I would …') }}">
           </label>
         {% endfor %}
       </div>
-      <label class="field" style="margin-top:.6rem"><span>{{ L('備註（可選）', 'Notes (optional)') }}</span>
-        <textarea name="notes" maxlength="2000" rows="2"></textarea></label>
-      <label class="field" style="margin-top:.6rem">
-        <span>{{ L('漫畫成品（圖片或 PDF，不超過 4MB）', 'Comic file (image or PDF, up to 4 MB)') }}</span>
-        <input type="file" name="comic" accept="image/png,image/jpeg,image/webp,application/pdf" required>
-      </label>
-      <p class="muted small" style="margin:.3rem 0 0">{{ L('大過3.5MB嘅圖片會自動壓縮；PDF 請先確保細過 4MB。', 'Images over 3.5 MB are compressed automatically; keep PDFs under 4 MB.') }}</p>
-      <button class="btn primary" type="submit" style="margin-top:.6rem">📨 {{ L('上載並提交批核', 'Upload and submit for approval') }}</button>
-    </form>
+      <div class="sent-actions">
+        <button class="btn primary" type="button" data-copy-gemini>📋 {{ L('複製8句並開 Gemini', 'Copy my 8 sentences & open Gemini') }}</button>
+        <a class="btn ghost" href="{{ gemini_url }}" target="_blank" rel="noopener">{{ L('只開 Gemini 頁面', 'Just open Gemini') }}</a>
+        <button class="btn" type="button" data-goto-upload>✅ {{ L('8句寫好，去上載漫畫 →', 'Sentences done — go upload the comic →') }}</button>
+      </div>
+      <p class="small" data-sent-hint style="margin:.5rem 0 0">
+        💡 {{ L('寫好8句 → 複製 → 貼到 Gemini → 生成8格漫畫 → 下載成品，翻返嚟按「去上載」。', 'Write all eight → copy → paste into Gemini → get the 8-panel comic → download it, then come back and press “go upload”.') }}
+      </p>
+    </div>
+  </section>
+
+  {# ══ 任務4：上載 ═══════════════════════════════════════════════════ #}
+  <section class="wizard-panel" data-panel="4">
+    <div class="card flow-intro">
+      <p class="small" style="margin:0"><strong>📤 {{ L('上載作品，等領袖批核', 'Upload your comic for a leader to approve') }}</strong></p>
+      <p class="small muted" style="margin:.3rem 0 0">
+        {{ L('領袖會睇你嘅漫畫同8句（已自動附上），批核後呢度會顯示完成。', 'The leader reviews your comic together with your eight sentences (attached automatically); approval shows up here.') }}
+      </p>
+    </div>
+
+    {% if not latest or latest.status == 'rejected' %}
+      <div class="card">
+        <div class="req-list" data-req-list>
+          <span class="req done">✅ {{ L('5課課程完成', '5 lessons done') }}</span>
+          <span class="req done" data-req-quiz>✅ {{ L('小測驗通過', 'Quiz passed') }}</span>
+          <span class="req done">✅ {{ L('8句已寫好', '8 sentences written') }}</span>
+        </div>
+        <form method="post" action="{{ url_for('scout_routes.child_protection_submit') }}"
+              enctype="multipart/form-data" data-comic-form>
+          {% for criterion in item.criteria %}
+            <input type="hidden" name="criteria_done" value="{{ criterion.id }}">
+          {% endfor %}
+          <label class="field"><span>{{ L('我的8句（已自動帶入，可修改）', 'Your 8 sentences (pre-filled — editable)') }}</span>
+            <textarea name="notes" maxlength="2000" rows="6" data-notes
+                      placeholder="{{ L('小測驗成績同8句會自動放喺呢度。', 'Your quiz score and 8 sentences go here.') }}"></textarea></label>
+          <label class="field" style="margin-top:.6rem">
+            <span>{{ L('漫畫成品（圖片或 PDF，不超過 4MB）', 'Comic file (image or PDF, up to 4 MB)') }}</span>
+            <input type="file" name="comic" accept="image/png,image/jpeg,image/webp,application/pdf" required>
+          </label>
+          <p class="muted small" style="margin:.3rem 0 0">{{ L('大過3.5MB嘅圖片會自動壓縮；PDF 請先確保細過 4MB。', 'Images over 3.5 MB are compressed automatically; keep PDFs under 4 MB.') }}</p>
+          <button class="btn primary" type="submit" style="margin-top:.6rem">📨 {{ L('上載並提交批核', 'Upload and submit for approval') }}</button>
+        </form>
+      </div>
+    {% elif latest and latest.status == 'pending' %}
+      <p class="small muted">{{ L('已提交，等領袖批核；批核後會顯示在這裡。', 'Submitted — a leader will review it, and the result appears here.') }}</p>
+    {% else %}
+      <p class="small ok">{{ L('已完成，唔使再交。', 'Complete — nothing more to submit.') }}</p>
+    {% endif %}
+  </section>
+
+  <div class="wizard-reset">
+    <button class="btn ghost small" type="button" data-wizard-reset>↻ {{ L('重新開始課程', 'Restart the course') }}</button>
   </div>
-{% elif latest and latest.status == 'pending' %}
-  <p class="small muted">{{ L('已提交，等領袖批核；批核後會顯示在這裡。', 'Submitted — a leader will review it, and the result appears here.') }}</p>
-{% else %}
-  <p class="small ok">{{ L('已完成，唔使再交。', 'Complete — nothing more to submit.') }}</p>
-{% endif %}
+</div>
 
 <script>
 (function () {
-  var viewer = document.querySelector('[data-slide-viewer]');
-  if (viewer) {
-    var track = viewer.querySelector('[data-slide-track]');
-    var counter = viewer.querySelector('[data-slide-counter]');
-    var frames = track.querySelectorAll('figure');
-    function update() {
-      var page = Math.round(track.scrollLeft / (track.clientWidth || 1)) + 1;
-      if (counter) counter.textContent = Math.min(Math.max(page, 1), frames.length) + ' / ' + frames.length;
-    }
-    function go(delta) { track.scrollBy({ left: delta * (track.clientWidth || 1), behavior: 'smooth' }); }
-    viewer.querySelector('[data-slide-prev]').addEventListener('click', function () { go(-1); });
-    viewer.querySelector('[data-slide-next]').addEventListener('click', function () { go(1); });
-    track.addEventListener('scroll', function () { window.requestAnimationFrame(update); });
-    update();
+  var root = document.querySelector('[data-wizard]');
+  if (!root) return;
+  var PASS = parseInt(root.getAttribute('data-score-pass'), 10) || 8;
+  var latestStatus = root.getAttribute('data-latest-status') || '';
+  var KEY = 'cp-wizard-v1';
+  var TOTAL_Q = 10;
+
+  /* ── 題目（內容取自投影片） ─────────────────────────────── */
+  var QUIZ = [
+    {q: "網上識嘅朋友，可能用假相、假身份嚟呃你。", o: ["真", "假"], a: 0,
+     w: "網上「眼見未為真」——騙徒可以用假相、假身份、假年齡。（投影片 7、10）"},
+    {q: "六步處理法嘅第一步係邊一步？", o: ["立即追問對方", "保持冷靜，唔好同對方爭論對罵", "刪掉所有訊息", "自己去質問對方"], a: 1,
+     w: "第一步：保持冷靜；跟住去安全地方、話俾大人知、報警999、講清楚細節、陪伴支持。（投影片 20）"},
+    {q: "男仔唔會被性侵犯。", o: ["真", "假"], a: 1,
+     w: "男童一樣係受害者，而且更少人相信、更少求助，傷害更深更長。（投影片 10、12）"},
+    {q: "根據「泳衣規則」，邊啲係你嘅私隱部位？", o: ["手臂", "泳衣遮住嘅地方", "面珠", "頭髮"], a: 1,
+     w: "泳衣遮住嘅地方係私隱部位——任何人都唔可以摸、睇、叫你影相，包括熟人。（投影片 12）"},
+    {q: "幫朋友借自己嘅銀行戶口收錢，「唔關我事」。", o: ["真", "假"], a: 1,
+     w: "借出戶口收錢＝洗黑錢，本身已經係刑事罪行，會被拘捕。（投影片 10、15）"},
+    {q: "有人用你嘅私密相威脅你，正確做法係？", o: ["俾錢當冇事", "刪晒所有嘢當冇發生", "停止對話、截圖保留證據、立即告訴大人", "自己約佢出嚟傾"], a: 2,
+     w: "俾錢只會令勒索升級。S.T.O.P.：Stop 停止 · Take proof 保留證據 · Open up 告訴成人 · Protect 錯不在你。（投影片 10、21）"},
+    {q: "「打者愛也」，父母打你係為你好，所以冇問題。", o: ["真", "假"], a: 1,
+     w: "打、踢、用物件打、罰企通宵都唔係「教導」——香港法律沒有「適度體罰」嘅豁免。（投影片 11）"},
+    {q: "S.T.O.P. 入面嘅「T」代表咩？", o: ["Time out", "Tell nobody", "Take revenge", "Take proof 保留證據"], a: 3,
+     w: "Take proof＝截圖、保留對話，唔好急住刪。（投影片 21）"},
+    {q: "朋友話俾你知佢被人侵害，邊句做法最啱？", o: ["我保證唔會話俾任何人知", "多謝你話俾我知，唔係你嘅錯，我陪你一齊找大人", "你點會咁蠢", "等我問清楚對方先"], a: 1,
+     w: "應該做：先聽、講「多謝你話俾我知」、「唔係你嘅錯」、陪佢找大人。保密 ≠ 隱瞞，安全永遠優先。（投影片 22）"},
+    {q: "懷疑有兒童被虐待，想問意見可以打邊個熱線？", o: ["999 緊急求助", "18222 防騙易", "2343 2255 社署熱線", "2755 1122 防止虐待兒童會"], a: 3,
+     w: "2755 1122 防止虐待兒童會——懷疑虐兒可以問意見；2343 2255 係社署24小時熱線；18222 係防騙易；999 用於即時危險。（投影片 23）"}
+  ];
+
+  /* ── 狀態 ─────────────────────────────────────────────── */
+  var state = {step: 1, lesson: 0, done: [true, false, false, false, false],
+               qi: 0, score: 0, streak: 0, best: 0, passed: false, sents: ["", "", "", "", "", "", "", ""]};
+  try {
+    var saved = JSON.parse(localStorage.getItem(KEY) || "null");
+    if (saved && typeof saved === "object") {
+      for (var k in state) if (saved[k] !== undefined) state[k] = saved[k];
+      if (!Array.isArray(state.done) || state.done.length !== 5) state.done = [true, false, false, false, false];
+      if (!Array.isArray(state.sents) || state.sents.length !== 8) state.sents = ["", "", "", "", "", "", "", ""];
+    } else if (!saved) { state.done = [false, false, false, false, false]; }
+  } catch (e) { state.done = [false, false, false, false, false]; }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+
+  var panels = root.querySelectorAll('[data-panel]');
+  var rails = root.querySelectorAll('[data-rail]');
+  var lessons = root.querySelectorAll('[data-lesson]');
+  var dots = root.querySelectorAll('[data-goto-lesson]');
+
+  function allLessonsDone() { return state.done.every(Boolean); }
+  function sentsFilled() { return state.sents.every(function (s) { return s.trim().length > 0; }); }
+  function canGo(step) {
+    if (latestStatus) return true;              /* 已交過 → 隨時重溫 */
+    if (step === 1) return true;
+    if (step === 2) return allLessonsDone();
+    if (step === 3) return state.passed;
+    if (step === 4) return state.passed && sentsFilled();
+    return false;
   }
-  /* keep big phone photos comfortably under the 4MB server cap */
+
+  function showStep(step, opts) {
+    opts = opts || {};
+    /* 鎖住嘅步驟 → 退回最遠可以去嘅一步（連鎖檢查） */
+    while (!canGo(step) && step > 1) step = (step === 2) ? 1 : step - 1;
+    state.step = step;
+    panels.forEach(function (p) { p.classList.toggle('on', +p.getAttribute('data-panel') === step); });
+    rails.forEach(function (r) {
+      var n = +r.getAttribute('data-rail');
+      r.classList.toggle('on', n === step);
+      r.classList.toggle('done', n < step || (n === 2 && allLessonsDone() && step > 2) ||
+                       (n === 3 && state.passed && step > 3) || (n === 1 && allLessonsDone() && step > 1));
+    });
+    if (step === 2) renderQuiz();
+    if (step === 4) fillNotes();
+    if (!opts.keepScroll) window.scrollTo({top: 0, behavior: 'smooth'});
+    save();
+  }
+
+  function showLesson(i) {
+    if (i < 0) i = 0;
+    if (i >= lessons.length) i = lessons.length - 1;
+    /* 只可以睇已完成進度內嘅課 */
+    var reach = 0;
+    while (reach < 5 && state.done[reach]) reach++;
+    if (i > reach) i = reach;
+    state.lesson = i;
+    lessons.forEach(function (el) { el.classList.toggle('on', +el.getAttribute('data-lesson') === i); });
+    dots.forEach(function (d, di) {
+      d.classList.toggle('on', di === i);
+      d.disabled = di > reach;
+      d.classList.toggle('done', state.done[di]);
+    });
+    window.scrollTo({top: 0, behavior: 'smooth'});
+    save();
+  }
+
+  rails.forEach(function (r) {
+    r.addEventListener('click', function () { showStep(+r.getAttribute('data-rail')); });
+  });
+  dots.forEach(function (d) {
+    d.addEventListener('click', function () { showLesson(+d.getAttribute('data-goto-lesson')); });
+  });
+
+  root.querySelectorAll('[data-lesson-done]').forEach(function (btn, idx) {
+    btn.addEventListener('click', function () {
+      state.done[idx] = true; save();
+      if (state.done.every(Boolean)) { showStep(2); }
+      else { showLesson(idx + 1); }
+    });
+  });
+  root.querySelectorAll('[data-lesson-prev]').forEach(function (btn, idx) {
+    btn.addEventListener('click', function () { showLesson(idx - 1); });
+  });
+
+  /* ── 小測驗引擎 ───────────────────────────────────────── */
+  var qEl = root.querySelector('[data-quiz-q]');
+  var optsEl = root.querySelector('[data-quiz-opts]');
+  var fbEl = root.querySelector('[data-quiz-feedback]');
+  var nextWrap = root.querySelector('[data-quiz-next-wrap]');
+  var nextBtn = root.querySelector('[data-quiz-next]');
+  var counterEl = root.querySelector('[data-quiz-counter]');
+  var fillEl = root.querySelector('[data-quiz-fill]');
+  var streakEl = root.querySelector('[data-quiz-streak]');
+  var liveEl = root.querySelector('[data-quiz-live]');
+  var resultEl = root.querySelector('[data-quiz-result]');
+  var answered = false;
+
+  function renderQuiz() {
+    if (state.passed && state.qi >= TOTAL_Q) { showResult(); return; }
+    if (state.qi >= TOTAL_Q) { showResult(); return; }
+    liveEl.hidden = false; resultEl.hidden = true;
+    answered = false;
+    var q = QUIZ[state.qi];
+    counterEl.textContent = (state.qi + 1) + ' / ' + TOTAL_Q;
+    fillEl.style.width = Math.round(state.qi / TOTAL_Q * 100) + '%';
+    streakEl.textContent = state.streak >= 2 ? '🔥 連對 ' + state.streak : '';
+    qEl.textContent = (state.qi + 1) + '. ' + q.q;
+    optsEl.innerHTML = '';
+    q.o.forEach(function (opt, i) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'quiz-opt' + (q.o.length === 2 ? ' tf' : '');
+      b.textContent = (q.o.length === 2 ? '' : String.fromCharCode(65 + i) + '. ') + opt;
+      b.addEventListener('click', function () { answer(i, b); });
+      optsEl.appendChild(b);
+    });
+    fbEl.hidden = true; fbEl.className = 'quiz-feedback';
+    nextWrap.hidden = true;
+  }
+
+  function answer(i, btn) {
+    if (answered) return;
+    answered = true;
+    var q = QUIZ[state.qi];
+    var right = i === q.a;
+    var all = optsEl.querySelectorAll('.quiz-opt');
+    all.forEach(function (b, bi) {
+      b.disabled = true;
+      if (bi === q.a) b.classList.add('correct');
+      else if (bi === i) b.classList.add('wrong');
+    });
+    if (right) { state.score++; state.streak++; if (state.streak > state.best) state.best = state.streak; }
+    else { state.streak = 0; }
+    streakEl.textContent = state.streak >= 2 ? '🔥 連對 ' + state.streak : '';
+    fbEl.hidden = false;
+    fbEl.classList.add(right ? 'ok' : 'no');
+    var correctLabel = q.o.length === 2 ? q.o[q.a] : String.fromCharCode(65 + q.a) + '. ' + q.o[q.a];
+    fbEl.innerHTML = (right ? '✅ 答啱！' : '❌ 唔啱 — 正確答案：' + escapeHtml(correctLabel)) +
+        '<br><span class="small">' + escapeHtml(q.w) + '</span>';
+    nextWrap.hidden = false;
+    nextBtn.textContent = state.qi === TOTAL_Q - 1 ? '睇結果 🎯' : '下一題 →';
+    save();
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c];
+    });
+  }
+
+  nextBtn.addEventListener('click', function () {
+    state.qi++;
+    save();
+    if (state.qi >= TOTAL_Q) showResult();
+    else renderQuiz();
+  });
+
+  function showResult() {
+    liveEl.hidden = true; resultEl.hidden = false;
+    fillEl.style.width = '100%';
+    counterEl.textContent = TOTAL_Q + ' / ' + TOTAL_Q;
+    var passed = state.score >= PASS;
+    if (passed) state.passed = true;
+    save();
+    root.querySelector('[data-quiz-scoretext]').textContent = '🏆 ' + state.score + ' / ' + TOTAL_Q;
+    var stars = state.score === TOTAL_Q ? 3 : (state.score >= PASS ? 2 : (state.score >= PASS - 2 ? 1 : 0));
+    root.querySelector('[data-quiz-stars]').textContent = '⭐'.repeat(stars) + '☆'.repeat(3 - stars);
+    var msg = root.querySelector('[data-quiz-msg]');
+    if (passed) {
+      msg.textContent = state.score === TOTAL_Q ? '滿分！勁呀！🎉' : '通過！好嘢！🎉';
+      root.querySelector('[data-quiz-continue]').hidden = false;
+      root.querySelector('[data-quiz-retry]').hidden = true;
+    } else {
+      msg.textContent = '差 ' + (PASS - state.score) + ' 題就通關——重睇解釋，再挑戰一次！';
+      root.querySelector('[data-quiz-continue]').hidden = true;
+      root.querySelector('[data-quiz-retry]').hidden = false;
+    }
+  }
+
+  root.querySelector('[data-quiz-retry]').addEventListener('click', function () {
+    state.qi = 0; state.score = 0; state.streak = 0; save(); renderQuiz();
+  });
+  root.querySelector('[data-quiz-continue]').addEventListener('click', function () { showStep(3); });
+
+  /* ── 8句 ──────────────────────────────────────────────── */
+  var sentInputs = root.querySelectorAll('[data-sent]');
+  var sentCount = root.querySelector('[data-sent-count]');
+  function refreshSents() {
+    var n = state.sents.filter(function (s) { return s.trim().length > 0; }).length;
+    sentCount.textContent = n + ' / 8';
+    sentCount.classList.toggle('ok', n === 8);
+    save();
+  }
+  sentInputs.forEach(function (inp, i) {
+    inp.value = state.sents[i] || '';
+    inp.addEventListener('input', function () { state.sents[i] = inp.value; refreshSents(); });
+  });
+  refreshSents();
+
+  function sentencesText() {
+    return state.sents.map(function (s, i) { return (i + 1) + '. ' + s.trim(); }).join('\n');
+  }
+
+  root.querySelector('[data-copy-gemini]').addEventListener('click', function () {
+    if (!sentsFilled()) { flashHint('❌ 請先寫齊8句（每句都要填）。'); return; }
+    var text = sentencesText();
+    function openGem() {
+      window.open({{ gemini_url | tojson }}, '_blank', 'noopener');
+      flashHint('✅ 已複製8句！貼到 Gemini 就可以生成8格漫畫。');
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(openGem, function () { fallbackCopy(text); openGem(); });
+    } else { fallbackCopy(text); openGem(); }
+  });
+  function fallbackCopy(text) {
+    var ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(ta);
+  }
+  function flashHint(msg) {
+    var hint = root.querySelector('[data-sent-hint]');
+    if (hint) { hint.textContent = msg; hint.classList.add('flash'); setTimeout(function () { hint.classList.remove('flash'); }, 2500); }
+  }
+
+  root.querySelector('[data-goto-upload]').addEventListener('click', function () {
+    if (!sentsFilled()) { flashHint('❌ 請先寫齊8句（每句都要填）。'); return; }
+    showStep(4);
+  });
+
+  /* ── 上載：自動帶入8句＋成績 ─────────────────────────── */
+  function fillNotes() {
+    var ta = root.querySelector('[data-notes]');
+    if (!ta) return;
+    var lines = [];
+    if (state.passed && state.qi >= TOTAL_Q) lines.push('小測驗成績：' + state.score + '/' + TOTAL_Q);
+    var anyFilled = false;
+    state.sents.forEach(function (s, i) {
+      if (s.trim().length > 0) {
+        if (!anyFilled && lines.length) lines.push('');
+        anyFilled = true;
+        lines.push((i + 1) + '. ' + s.trim());
+      }
+    });
+    ta.value = lines.join('\n');
+  }
+
+  /* ── 重設 ─────────────────────────────────────────────── */
+  var resetBtn = root.querySelector('[data-wizard-reset]');
+  if (resetBtn) resetBtn.addEventListener('click', function () {
+    if (!window.confirm('重新開始成個課程？（已交嘅作品唔會受影響）')) return;
+    try { localStorage.removeItem(KEY); } catch (e) {}
+    window.location.reload();
+  });
+
+  /* ── 初始 ─────────────────────────────────────────────── */
+  if (latestStatus) showStep(4);
+  else showStep(state.step || 1, {keepScroll: true});
+  showLesson(state.lesson || 0);
+
+  /* ── 上載：大圖自動壓縮（維持4MB上限） ───────────────── */
   var form = document.querySelector('[data-comic-form]');
   if (form) {
     var input = form.querySelector('input[name="comic"]');
