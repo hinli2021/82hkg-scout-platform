@@ -233,12 +233,15 @@ def test_the_child_protection_task_page_runs_the_course_and_quiz(
     assert "六步處理法嘅第一步係邊一步？" in page      # quiz question (slide 20)
     assert "2755 1122 防止虐待兒童會" in page          # quiz option (slide 23)
     # the eight-sentence step and the Gemini door
-    assert page.count('data-sent="') == 8
-    assert "8句" in page and "gemini.google.com/share/c7a6c378cd7c" in page
+    assert page.count('data-sent="') == 6
+    assert "6句" in page and "gemini.google.com/share/c7a6c378cd7c" in page
+    # the two reference comics sit on the sentences screen
+    assert "example-comic-1.jpg" in page and "example-comic-2.jpg" in page
     # the submission form: every criterion plus the artwork field
     assert 'name="criteria_done"' in page and 'name="comic"' in page
     # the deck itself ships as static assets the page really serves
-    for name in ("slide-01.png", "slide-17.png", "slide-33.png", "deck.pdf"):
+    for name in ("slide-01.png", "slide-17.png", "slide-33.png", "deck.pdf",
+                 "example-comic-1.jpg", "example-comic-2.jpg"):
         asset = scout_client.get(f"/static/img/assessments/child-protection/{name}")
         assert asset.status_code == 200, name
 
@@ -325,3 +328,24 @@ def test_the_comic_upload_waits_for_a_leader_and_survives_a_return(
     assert "保護兒童章完成" in page and "my-comic-v2" not in page  # shown via URL, not name
     history = leader_client.get("/leader/review?status=decided").get_data(as_text=True)
     assert "已批准" in history
+
+
+def test_wording_refresh_reaches_an_already_seeded_row(app, store, scout_client):
+    """A row stored with the old copy (8 sentences) is brought up to date by
+    the next seed pass, so deployed databases pick up wording changes."""
+    from scout.assessments import catalog
+    catalog(store)  # first boot seeds the row
+    row = next(r for r in store.list("assessment_items")
+               if r.get("id") == "child-protection-comic")
+    stale = {**row,
+             "description_zh": "細心閱讀33頁投影片，寫8句「情境＋自我保護」句子。",
+             "criteria_json": [dict(c, zh="已寫好8句句子") if c.get("id") == "c2" else c
+                               for c in row.get("criteria_json") or []]}
+    store.update("assessment_items", row["id"], stale)
+
+    catalog(store)  # second boot refreshes the stale wording
+
+    fresh = store.get("assessment_items", row["id"])
+    assert "6句" in fresh["description_zh"]
+    c2 = next(c for c in fresh["criteria_json"] if c.get("id") == "c2")
+    assert "6句" in c2["zh"]
