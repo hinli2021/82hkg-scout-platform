@@ -63,7 +63,6 @@
 
 <section class="cave child-protection" data-wizard
          data-latest-status="{{ latest.status if latest else '' }}"
-         data-score-pass="8"
          data-slide-counts="{% for l in lessons %}{{ l.b - l.a }}{% if not loop.last %},{% endif %}{% endfor %}">
   <div class="cave-stage">
     <div class="cave-picture">
@@ -99,7 +98,7 @@
           <p class="cave-line small">{{ L(item.description_zh, item.description_en) }}</p>
           <ol class="wz-how">
             <li>{{ L('上堂：5課課程，一課一畫面。', 'Course: five lessons, one screen at a time.') }}</li>
-            <li>{{ L('小測：10題互動問答，答啱8題通關。', 'Quiz: ten questions — pass with eight right.') }}</li>
+            <li>{{ L('小測：10題互動問答，全部答啱先過關。', 'Quiz: ten questions — get every one right to pass.') }}</li>
             <li>{{ L('寫6句 → 貼去 Gemini 做漫畫。', 'Write 6 sentences → paste into Gemini for the comic.') }}</li>
             <li>{{ L('上載作品，等領袖批核。', 'Upload the comic for a leader to approve.') }}</li>
           </ol>
@@ -158,7 +157,7 @@
 
         {# ══ 任務2：互動小測 ═════════════════════════════════════════ #}
         <div class="wz-screen" data-screen="quiz">
-          <span class="cave-kicker">{{ L('任務2/4 · 答啱8/10通關', 'Task 2/4 · Pass with 8 of 10') }}</span>
+          <span class="cave-kicker">{{ L('任務2/4 · 答啱8/10通關', 'Task 2/4 · Quiz · 10/10') }}</span>
           <div class="quiz-card" data-quiz>
             <div class="quiz-top">
               <span class="quiz-counter" data-quiz-counter>1 / 10</span>
@@ -256,7 +255,6 @@
 (function () {
   var root = document.querySelector('[data-wizard]');
   if (!root) return;
-  var PASS = parseInt(root.getAttribute('data-score-pass'), 10) || 8;
   var latestStatus = root.getAttribute('data-latest-status') || '';
   var COUNTS = (root.getAttribute('data-slide-counts') || '').split(',').map(Number);
   var KEY = 'cp-wizard-v2';
@@ -266,31 +264,41 @@
   /* ── 題目（內容取自投影片） ─────────────────────────────── */
   var QUIZ = [
     {q: "網上識嘅朋友，可能用假相、假身份嚟呃你。", o: ["真", "假"], a: 0,
-     w: "網上「眼見未為真」——騙徒可以用假相、假身份、假年齡。（投影片 7、10）"},
+     w: "網上「眼見未為真」——騙徒可以用假相、假身份、假年齡。（投影片 7、10）",
+     x: ["", "騙徒就係用假身份嚟呃人——如果咁容易被識破，就唔會有人中招。"]},
     {q: "六步處理法嘅第一步係邊一步？", o: ["立即追問對方", "保持冷靜，唔好同對方爭論對罵", "刪掉所有訊息", "自己去質問對方"], a: 1,
-     w: "第一步：保持冷靜；跟住去安全地方、話俾大人知、報警999、講清楚細節、陪伴支持。（投影片 20）"},
+     w: "第一步：保持冷靜；跟住去安全地方、話俾大人知、報警999、講清楚細節、陪伴支持。（投影片 20）",
+     x: ["即刻追問會打草驚蛇，仲可能激嬲對方。", "", "刪晒訊息就冇晒證據，之後想求助都冇憑據。", "自己去質問好危險，第一件事係保護自己、話俾大人知。"]},
     {q: "男仔唔會被性侵犯。", o: ["真", "假"], a: 1,
-     w: "男童一樣係受害者，而且更少人相信、更少求助，傷害更深更長。（投影片 10、12）"},
+     w: "男童一樣係受害者，而且更少人相信、更少求助，傷害更深更長。（投影片 10、12）",
+     x: ["呢句係迷思——男童一樣會被侵犯，而且更難開口、更少人相信。", ""]},
     {q: "根據「泳衣規則」，邊啲係你嘅私隱部位？", o: ["手臂", "泳衣遮住嘅地方", "面珠", "頭髮"], a: 1,
-     w: "泳衣遮住嘅地方係私隱部位——任何人都唔可以摸、睇、叫你影相，包括熟人。（投影片 12）"},
+     w: "泳衣遮住嘅地方係私隱部位——任何人都唔可以摸、睇、叫你影相，包括熟人。（投影片 12）",
+     x: ["手臂唔係泳衣遮住嘅地方——用泳衣規則去諗先準確。", "", "面珠係社交禮貌嘅部位，唔屬於私隱部位。", "頭髮唔係私隱部位，泳衣遮住嘅地方先係。"]},
     {q: "幫朋友借自己嘅銀行戶口收錢，「唔關我事」。", o: ["真", "假"], a: 1,
-     w: "借出戶口收錢＝洗黑錢，本身已經係刑事罪行，會被拘捕。（投影片 10、15）"},
+     w: "借出戶口收錢＝洗黑錢，本身已經係刑事罪行，會被拘捕。（投影片 10、15）",
+     x: ["「唔關我事」唔成立——借戶口收錢本身就係洗黑錢，係刑事罪行。", ""]},
     {q: "有人用你嘅私密相威脅你，正確做法係？", o: ["俾錢當冇事", "刪晒所有嘢當冇發生", "停止對話、截圖保留證據、立即告訴大人", "自己約佢出嚟傾"], a: 2,
-     w: "俾錢只會令勒索升級。S.T.O.P.：Stop 停止 · Take proof 保留證據 · Open up 告訴成人 · Protect 錯不在你。（投影片 10、21）"},
+     w: "俾錢只會令勒索升級。S.T.O.P.：Stop 停止 · Take proof 保留證據 · Open up 告訴成人 · Protect 錯不在你。（投影片 10、21）",
+     x: ["俾錢只會令勒索升級，對方會不停要更多。", "刪晒就冇晒證據，對方可以繼續威脅你。", "", "自己約佢出嚟好危險，人身安全都受威脅。"]},
     {q: "「打者愛也」，父母打你係為你好，所以冇問題。", o: ["真", "假"], a: 1,
-     w: "打、踢、用物件打、罰企通宵都唔係「教導」——香港法律沒有「適度體罰」嘅豁免。（投影片 11）"},
+     w: "打、踢、用物件打、罰企通宵都唔係「教導」——香港法律沒有「適度體罰」嘅豁免。（投影片 11）",
+     x: ["打、踢、罰企都唔係「教導」——香港法律冇「適度體罰」嘅豁免。", ""]},
     {q: "S.T.O.P. 入面嘅「T」代表咩？", o: ["Time out", "Tell nobody", "Take revenge", "Take proof 保留證據"], a: 3,
-     w: "Take proof＝截圖、保留對話，唔好急住刪。（投影片 21）"},
+     w: "Take proof＝截圖、保留對話，唔好急住刪。（投影片 21）",
+     x: ["Time out 唔係 STOP 嘅其中一步。", "Tell nobody 錯——要話俾可信嘅大人知。", "Take revenge 報復唔係正確做法，只會令事情更糟。", ""]},
     {q: "朋友話俾你知佢被人侵害，邊句做法最啱？", o: ["我保證唔會話俾任何人知", "多謝你話俾我知，唔係你嘅錯，我陪你一齊找大人", "你點會咁蠢", "等我問清楚對方先"], a: 1,
-     w: "應該做：先聽、講「多謝你話俾我知」、「唔係你嘅錯」、陪佢找大人。保密 ≠ 隱瞞，安全永遠優先。（投影片 22）"},
+     w: "應該做：先聽、講「多謝你話俾我知」、「唔係你嘅錯」、陪佢找大人。保密 ≠ 隱瞞，安全永遠優先。（投影片 22）",
+     x: ["保證保密會令佢更孤立——安全優先，要陪佢搵大人。", "", "怪責佢會令佢唔敢再開口求助。", "等你問清楚已經太遲，應該立即話俾大人知。"]},
     {q: "懷疑有兒童被虐待，想問意見可以打邊個熱線？", o: ["999 緊急求助", "18222 防騙易", "2343 2255 社署熱線", "2755 1122 防止虐待兒童會"], a: 3,
-     w: "2755 1122 防止虐待兒童會——懷疑虐兒可以問意見；2343 2255 係社署24小時熱線；18222 係防騙易；999 用於即時危險。（投影片 23）"}
+     w: "2755 1122 防止虐待兒童會——懷疑虐兒可以問意見；2343 2255 係社署24小時熱線；18222 係防騙易；999 用於即時危險。（投影片 23）",
+     x: ["999 係即時危險先打，問意見唔使報警。", "18222 係防騙易，唔係虐兒熱線。", "2343 2255 係社署熱線，但問虐兒意見最啱係 2755 1122。", ""]}
   ];
 
   /* ── 狀態 ─────────────────────────────────────────────── */
   var state = {view: 'start', lesson: 0, slide: 0,
                done: [false, false, false, false, false],
-               qi: 0, score: 0, streak: 0, best: 0, passed: false,
+               qi: 0, score: 0, streak: 0, best: 0, misses: 0, passed: false,
                sents: ["", "", "", "", "", "", "", ""]};
   try {
     var saved = JSON.parse(localStorage.getItem(KEY) || "null");
@@ -309,6 +317,7 @@
   var dots = root.querySelectorAll('[data-goto-lesson]');
   var artImgs = root.querySelectorAll('[data-art]');
   var backdrop = root.querySelector('[data-art-backdrop]');
+  var stage = root.querySelector('.cave-stage');
   var hudMid = root.querySelector('[data-hud-mid]');
 
   function allDone() { return state.done.every(Boolean); }
@@ -377,6 +386,8 @@
     if (v === 'quiz') renderQuiz();
     if (v === 'sentences') refreshSents();
     if (v === 'upload') fillNotes();
+    /* quiz fills the stage on its own — no slide picture above the questions */
+    if (stage) stage.classList.toggle('no-picture', v === 'quiz');
     /* art + hud */
     var art;
     if (v === 'start') art = ART.start;
@@ -515,24 +526,36 @@
 
   function answer(i, btn) {
     if (answered) return;
-    answered = true;
     var q = QUIZ[state.qi];
-    var right = i === q.a;
+    if (i !== q.a) {
+      /* wrong pick: stay on this question, disable the option, say why it is
+         wrong and point at the right answer — the scout redoes the question */
+      btn.disabled = true;
+      btn.classList.add('wrong');
+      state.misses++;
+      state.streak = 0;
+      streakEl.textContent = '';
+      fbEl.hidden = false;
+      fbEl.className = 'quiz-feedback no';
+      fbEl.innerHTML = '\u274c \u5514\u5571 \u2014 ' + escapeHtml(q.x && q.x[i] ? q.x[i] : '\u518d\u778b\u6e05\u695a\u984c\u76ee\u3002') +
+          '<br><span class="small">' + escapeHtml(q.w) + '</span>' +
+          '<br><span class="small">\ud83d\udcaa \u518d\u8a66\u4e00\u6b21\uff0c\u63c0\u904e\u53e6\u4e00\u500b\u7b54\u6848\uff01</span>';
+      save();
+      return;
+    }
+    answered = true;
     optsEl.querySelectorAll('.quiz-opt').forEach(function (b, bi) {
       b.disabled = true;
       if (bi === q.a) b.classList.add('correct');
-      else if (bi === i) b.classList.add('wrong');
     });
-    if (right) { state.score++; state.streak++; if (state.streak > state.best) state.best = state.streak; }
-    else { state.streak = 0; }
-    streakEl.textContent = state.streak >= 2 ? '🔥 ' + state.streak : '';
+    state.score++; state.streak++;
+    if (state.streak > state.best) state.best = state.streak;
+    streakEl.textContent = state.streak >= 2 ? '\ud83d\udd25 ' + state.streak : '';
     fbEl.hidden = false;
-    fbEl.classList.add(right ? 'ok' : 'no');
-    var correctLabel = q.o.length === 2 ? q.o[q.a] : String.fromCharCode(65 + q.a) + '. ' + q.o[q.a];
-    fbEl.innerHTML = (right ? '✅ 答啱！' : '❌ 唔啱 — 正確答案：' + escapeHtml(correctLabel)) +
-        '<br><span class="small">' + escapeHtml(q.w) + '</span>';
+    fbEl.className = 'quiz-feedback ok';
+    fbEl.innerHTML = '\u2705 \u7b54\u556f\uff01<br><span class="small">' + escapeHtml(q.w) + '</span>';
     nextWrap.hidden = false;
-    nextBtn.textContent = state.qi === TOTAL_Q - 1 ? '睇結果 🎯' : '下一題 →';
+    nextBtn.textContent = state.qi === TOTAL_Q - 1 ? '\u774b\u7d50\u679c \ud83c\udfaf' : '\u4e0b\u4e00\u984c \u2192';
     save();
   }
 
@@ -550,30 +573,24 @@
   });
 
   function showResult() {
+    /* every question was answered correctly to get here — always a pass */
     liveEl.hidden = true; resultEl.hidden = false;
     fillEl.style.width = '100%';
     counterEl.textContent = TOTAL_Q + ' / ' + TOTAL_Q;
-    var passed = state.score >= PASS;
-    if (passed) state.passed = true;
+    state.passed = true;
     save();
-    root.querySelector('[data-quiz-scoretext]').textContent = '🏆 ' + state.score + ' / ' + TOTAL_Q;
-    var stars = state.score === TOTAL_Q ? 3 : (state.score >= PASS ? 2 : (state.score >= PASS - 2 ? 1 : 0));
-    root.querySelector('[data-quiz-stars]').textContent = '⭐'.repeat(stars) + '☆'.repeat(3 - stars);
-    var msg = root.querySelector('[data-quiz-msg]');
-    if (passed) {
-      msg.textContent = state.score === TOTAL_Q ? '滿分！勁呀！🎉' : '通過！好嘢！🎉';
-      root.querySelector('[data-quiz-continue]').hidden = false;
-      root.querySelector('[data-quiz-retry]').hidden = true;
-    } else {
-      msg.textContent = '差 ' + (PASS - state.score) + ' 題就通關——再挑戰一次！';
-      root.querySelector('[data-quiz-continue]').hidden = true;
-      root.querySelector('[data-quiz-retry]').hidden = false;
-    }
+    root.querySelector('[data-quiz-scoretext]').textContent = '\ud83c\udfc6 ' + state.score + ' / ' + TOTAL_Q;
+    root.querySelector('[data-quiz-stars]').textContent = '\u2b50\u2b50\u2b50';
+    root.querySelector('[data-quiz-msg]').textContent = state.misses
+      ? '\u5168\u90e8\u7b54\u556f\uff01\u4f60\u8a66\u548c\u5171 ' + (TOTAL_Q + state.misses) + ' \u6b21\uff0c\u5168\u90e8\u6210\u529f\ud83d\udcaa\ud83c\udf89'
+      : '\u4e00\u6b21\u904e\u5168\u90e8\u7b54\u556f\uff01\u52d2\u5440\ud83c\udf89';
+    root.querySelector('[data-quiz-continue]').hidden = false;
+    root.querySelector('[data-quiz-retry]').hidden = false;
     setHud();
   }
 
   root.querySelector('[data-quiz-retry]').addEventListener('click', function () {
-    state.qi = 0; state.score = 0; state.streak = 0; save(); renderQuiz();
+    state.qi = 0; state.score = 0; state.streak = 0; state.misses = 0; save(); renderQuiz();
   });
   root.querySelector('[data-quiz-continue]').addEventListener('click', function () { showView('sentences'); });
 
@@ -629,7 +646,7 @@
     var ta = root.querySelector('[data-notes]');
     if (!ta) return;
     var lines = [];
-    if (state.passed && state.qi >= TOTAL_Q) lines.push('小測驗成績：' + state.score + '/' + TOTAL_Q);
+    if (state.passed && state.qi >= TOTAL_Q) lines.push('小測驗：10題全部答啱（錯 ' + state.misses + ' 次）');
     var anyFilled = false;
     state.sents.forEach(function (s, i) {
       if (s.trim().length > 0) {
