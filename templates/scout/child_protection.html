@@ -727,6 +727,51 @@
   });
   window.addEventListener('pageshow', function (ev) { if (ev.persisted) approvedExit = false; });
 
+  /* ── example comics open in a big lightbox, not a second tab ─────────── */
+  var lightbox = document.createElement('div');
+  lightbox.className = 'wz-lightbox';
+  lightbox.hidden = true;
+  lightbox.innerHTML =
+    '<div class="wz-lightbox-box" role="dialog" aria-modal="true" aria-label="參考漫畫">' +
+      '<button type="button" class="wz-lightbox-close" aria-label="\u95dc\u9589">\u2715</button>' +
+      '<img class="wz-lightbox-img" alt="">' +
+      '<p class="wz-lightbox-cap"></p>' +
+    '</div>';
+  document.body.appendChild(lightbox);
+  var lbImg = lightbox.querySelector('.wz-lightbox-img');
+  var lbCap = lightbox.querySelector('.wz-lightbox-cap');
+  var lbLast = null;
+  function closeLightbox() {
+    if (lightbox.hidden) return;
+    lightbox.hidden = true;
+    document.body.classList.remove('wz-lightbox-open');
+    if (lbLast && lbLast.isConnected) lbLast.focus();
+    lbLast = null;
+  }
+  function openLightbox(link) {
+    var img = link.querySelector('img');
+    if (!img) return;
+    lbImg.src = img.currentSrc || img.src;
+    lbImg.alt = img.alt || '';
+    lbCap.textContent = img.alt ? img.alt + ' · ' + '\u9ede\u4efb\u610f\u8655\u95dc\u9589' : '';
+    lbLast = document.activeElement;
+    lightbox.hidden = false;
+    document.body.classList.add('wz-lightbox-open');
+    lightbox.querySelector('.wz-lightbox-close').focus();
+  }
+  root.addEventListener('click', function (ev) {
+    var link = ev.target.closest ? ev.target.closest('.wz-example') : null;
+    if (!link) return;
+    ev.preventDefault();          /* the href stays as the no-JS fallback */
+    openLightbox(link);
+  });
+  /* any click inside (image, caption, backdrop, ✕) closes it */
+  lightbox.addEventListener('click', closeLightbox);
+  lightbox.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Escape') { ev.preventDefault(); closeLightbox(); return; }
+    if (ev.key === 'Tab') { ev.preventDefault(); lightbox.querySelector('.wz-lightbox-close').focus(); }
+  });
+
   /* ── 6句 ──────────────────────────────────────────────── */
   var sentInputs = root.querySelectorAll('[data-sent]');
   var sentCount = root.querySelector('[data-sent-count]');
