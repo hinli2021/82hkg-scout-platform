@@ -397,7 +397,7 @@
     if (v === 'sentences') refreshSents();
     if (v === 'upload') fillNotes();
     /* quiz fills the stage on its own — no slide picture above the questions */
-    if (stage) stage.classList.toggle('no-picture', v === 'quiz');
+    if (stage) stage.classList.toggle('no-picture', v === 'quiz' || v === 'sentences');
     /* art + hud */
     var art;
     if (v === 'start') art = ART.start;
