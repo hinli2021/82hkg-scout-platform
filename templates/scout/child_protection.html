@@ -160,7 +160,7 @@
           <span class="cave-kicker">{{ L('任務2/4 · 小測 · 全部答對', 'Task 2/4 · Quiz · 10/10') }}</span>
           <div class="quiz-card" data-quiz>
             <div class="quiz-top">
-              <span class="quiz-counter" data-quiz-counter>1 / 10</span>
+              <span class="quiz-counter" data-quiz-counter>已答對 0 / 10</span>
               <div class="quiz-track"><div class="quiz-fill" data-quiz-fill style="width:0%"></div></div>
               <span class="quiz-streak" data-quiz-streak></span>
             </div>
@@ -298,8 +298,8 @@
   /* ── 狀態 ─────────────────────────────────────────────── */
   var state = {view: 'start', lesson: 0, slide: 0,
                done: [false, false, false, false, false],
-               qi: 0, score: 0, streak: 0, best: 0, misses: 0, passed: false,
-               round: 1, wrongQs: [], queue: [],
+               score: 0, streak: 0, best: 0, misses: 0, passed: false,
+               queue: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
                sents: ["", "", "", "", "", "", "", ""]};
   try {
     var saved = JSON.parse(localStorage.getItem(KEY) || "null");
@@ -309,13 +309,10 @@
   } catch (e) {}
   if (!Array.isArray(state.done) || state.done.length !== 5) state.done = [false, false, false, false, false];
   if (!Array.isArray(state.sents) || state.sents.length !== 6) state.sents = ["", "", "", "", "", ""];
-  if (!Array.isArray(state.wrongQs)) state.wrongQs = [];
-  if (!Array.isArray(state.queue)) state.queue = [];
-  if (state.round !== 2) state.round = 1;
   /* the quiz never survives an entry: coming back starts it from question 1
      (passed is kept so the sentences/upload gates still hold) */
-  state.qi = 0; state.score = 0; state.streak = 0; state.misses = 0;
-  state.round = 1; state.wrongQs = []; state.queue = [];
+  state.score = 0; state.streak = 0; state.misses = 0;
+  state.queue = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
   if (state.passed && state.view === 'quiz') state.view = 'sentences';
   function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
 
@@ -358,8 +355,8 @@
     if (v === 'start') text = '🛡️ 保護兒童章';
     else if (v === 'intro') text = '第 ' + (state.lesson + 1) + ' / 5 課 · 今課重點';
     else if (v === 'slide') text = '第 ' + (state.lesson + 1) + ' / 5 課 · 投影片 ' + (state.slide + 1) + ' / ' + COUNTS[state.lesson];
-    else if (v === 'quiz') text = state.round === 2 ? '🧠 小測 · 補答剩 ' + state.queue.length + ' 題'
-      : state.qi >= TOTAL_Q ? '🧠 小測 · 結果' : '🧠 小測 ' + (state.qi + 1) + ' / ' + TOTAL_Q;
+    else if (v === 'quiz') text = state.queue.length
+      ? '🧠 小測 · 餘 ' + state.queue.length + ' 題' : '🧠 小測 · 結果';
     else if (v === 'sentences') text = '✍️ 寫6句 · ' + state.sents.filter(function (s) { return s.trim(); }).length + ' / 6';
     else text = latestStatus ? (latestStatus === 'completed' ? '✓ 已完成' : latestStatus === 'pending' ? '⏳ 等候批核' : '📤 重新上載') : '📤 上載作品';
     if (hudMid) hudMid.textContent = text;
@@ -511,28 +508,22 @@
   var resultEl = root.querySelector('[data-quiz-result]');
   var answered = false;
 
-  function quizIndex() { return state.round === 2 ? state.queue[0] : state.qi; }
-  function solvedCount() {
-    return state.round === 2 ? state.score + (state.wrongQs.length - state.queue.length) : state.score;
-  }
+  function quizIndex() { return state.queue[0]; }
   function nextLabel() {
-    var last = state.round === 2 ? state.queue.length === 0 : state.qi === TOTAL_Q - 1;
-    return last ? '查看結果 🎯' : '下一題 →';
+    return state.queue.length === 0 ? '查看結果 🎯' : '下一題 →';
   }
 
   function renderQuiz() {
-    /* round 1 walks all ten questions (wrong answers move on); round 2
-       re-asks only the wrong ones until every one of them is right */
-    if (state.round === 2 ? !state.queue.length : state.qi >= TOTAL_Q) { showResult(); return; }
+    /* one unified bank: the queue starts with all ten questions; a wrong
+       answer rotates the question to the back, a correct one removes it —
+       the bank empties only when every question has been answered right */
+    if (!state.queue.length) { showResult(); return; }
     liveEl.hidden = false; resultEl.hidden = true;
     answered = false;
     var idx = quizIndex();
     var q = QUIZ[idx];
-    var wrongTotal = state.wrongQs.length;
-    counterEl.textContent = state.round === 2
-      ? '補答 ' + (wrongTotal - state.queue.length + 1) + ' / ' + wrongTotal
-      : (state.qi + 1) + ' / ' + TOTAL_Q;
-    fillEl.style.width = Math.round(solvedCount() / TOTAL_Q * 100) + '%';
+    counterEl.textContent = '已答對 ' + state.score + ' / ' + TOTAL_Q;
+    fillEl.style.width = Math.round(state.score / TOTAL_Q * 100) + '%';
     streakEl.textContent = state.streak >= 2 ? '🔥 ' + state.streak : '';
     qEl.innerHTML = '<b class="quiz-qnum">' + (idx + 1) + '</b>' + escapeHtml(q.q);
     optsEl.innerHTML = '';
@@ -554,48 +545,34 @@
     var idx = quizIndex();
     var q = QUIZ[idx];
     if (i !== q.a) {
+      /* wrong: lock the whole row (no instant re-try), reveal the right
+         answer, and send this question to the back of the bank */
+      answered = true;
       state.misses++;
       state.streak = 0;
       streakEl.textContent = '';
       if (window.FX) window.FX.sfx('wrong');
-      var why = escapeHtml(q.x && q.x[i] ? q.x[i] : '請再仔細閱讀題目。');
-      var guide = '<br><span class="small">' + escapeHtml(q.w) + '</span>';
-      if (state.round === 2) {
-        /* retry round: stay on this question until it is answered right */
-        btn.disabled = true;
-        btn.classList.add('wrong');
-        fbEl.hidden = false;
-        fbEl.className = 'quiz-feedback no';
-        fbEl.innerHTML = '❌ 回答錯誤 — ' + why + guide +
-            '<br><span class="small">💪 請再作答一次，選擇另一個答案！</span>';
-        save();
-        return;
-      }
-      /* first pass: lock it, reveal the right answer, continue after all ten —
-         the question comes back in the retry round */
-      answered = true;
-      if (state.wrongQs.indexOf(idx) < 0) state.wrongQs.push(idx);
+      state.queue.shift();
+      state.queue.push(idx);
       optsEl.querySelectorAll('.quiz-opt').forEach(function (b, bi) {
         b.disabled = true;
         if (bi === q.a) b.classList.add('correct');
         else if (bi === i) b.classList.add('wrong');
       });
+      var why = escapeHtml(q.x && q.x[i] ? q.x[i] : '請再仔細閱讀題目。');
       fbEl.hidden = false;
       fbEl.className = 'quiz-feedback no';
-      fbEl.innerHTML = '❌ 回答錯誤 — ' + why + guide +
-          '<br><span class="small">💡 本題稍後將再次出現</span>';
+      fbEl.innerHTML = '❌ 回答錯誤 — ' + why +
+          '<br><span class="small">' + escapeHtml(q.w) + '</span>' +
+          '<br><span class="small">💡 本題已排到隊尾，稍後會再次出現</span>';
       nextWrap.hidden = false;
       nextBtn.textContent = nextLabel();
       save();
       return;
     }
     answered = true;
-    if (state.round === 2) state.queue.shift();
-    else {
-      state.score++;
-      var k = state.wrongQs.indexOf(idx);
-      if (k >= 0) state.wrongQs.splice(k, 1);
-    }
+    state.queue.shift();
+    state.score++;
     optsEl.querySelectorAll('.quiz-opt').forEach(function (b, bi) {
       b.disabled = true;
       if (bi === q.a) b.classList.add('correct');
@@ -619,14 +596,8 @@
   }
 
   nextBtn.addEventListener('click', function () {
-    if (state.round === 2) { save(); renderQuiz(); return; }
-    state.qi++;
     save();
-    if (state.qi >= TOTAL_Q) {
-      /* all ten first-pass questions done: re-ask the wrong ones, if any */
-      if (state.wrongQs.length) { state.round = 2; state.queue = state.wrongQs.slice(); renderQuiz(); }
-      else showResult();
-    } else renderQuiz();
+    renderQuiz();   /* an empty bank routes to the result screen */
   });
 
   function showResult() {
@@ -634,10 +605,10 @@
     if (window.FX) { window.FX.sfx('fanfare'); window.FX.burst(resultEl, 20, ['\ud83c\udf89', '\u2b50', '\ud83c\udfc6']); }
     liveEl.hidden = true; resultEl.hidden = false;
     fillEl.style.width = '100%';
-    counterEl.textContent = TOTAL_Q + ' / ' + TOTAL_Q;
+    counterEl.textContent = '已答對 ' + TOTAL_Q + ' / ' + TOTAL_Q;
     state.passed = true;
     save();
-    root.querySelector('[data-quiz-scoretext]').textContent = '\ud83c\udfc6 ' + (state.score + state.wrongQs.length) + ' / ' + TOTAL_Q;
+    root.querySelector('[data-quiz-scoretext]').textContent = '\ud83c\udfc6 ' + state.score + ' / ' + TOTAL_Q;
     root.querySelector('[data-quiz-stars]').textContent = '\u2b50\u2b50\u2b50';
     root.querySelector('[data-quiz-msg]').textContent = state.misses
       ? '\u5168\u90e8\u7b54\u556f\uff01\u4f60\u8a66\u548c\u5171 ' + (TOTAL_Q + state.misses) + ' \u6b21\uff0c\u5168\u90e8\u6210\u529f\ud83d\udcaa\ud83c\udf89'
@@ -648,8 +619,8 @@
   }
 
   root.querySelector('[data-quiz-retry]').addEventListener('click', function () {
-    state.qi = 0; state.score = 0; state.streak = 0; state.misses = 0;
-    state.round = 1; state.wrongQs = []; state.queue = []; save(); renderQuiz();
+    state.score = 0; state.streak = 0; state.misses = 0;
+    state.queue = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]; save(); renderQuiz();
   });
   root.querySelector('[data-quiz-continue]').addEventListener('click', function () { showView('sentences'); });
 
@@ -721,7 +692,7 @@
      restarts on the next entry either way (the load reset above) */
   window.addEventListener('beforeunload', function (ev) {
     if (approvedExit || latestStatus) return;
-    if (!(state.qi > 0 || state.round === 2)) return;
+    if (!(state.score > 0 || state.misses > 0) || !state.queue.length) return;
     ev.preventDefault();
     ev.returnValue = '';
   });

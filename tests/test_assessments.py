@@ -247,7 +247,8 @@ def test_the_child_protection_task_page_runs_the_course_and_quiz(
     assert "height: 132px" in css                # examples are big enough to read
     assert "wz-lightbox" in page                 # comics enlarge in-page, no 2nd tab
     assert "quiz-letter" in page                 # A/B/C/D badge letters
-    assert "補答" in page                         # retry round re-asks the wrong ones
+    assert "已答對" in page                        # mastery counter
+    assert "排到隊尾" in page                      # wrong answers requeue at the back
     assert "cave-exit-overlay" in page           # leaving asks for confirmation
     assert "data-cp-leave" in page
     assert "data-cheer" in page                  # cave-style tap cheers
