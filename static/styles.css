@@ -5137,29 +5137,110 @@ body.is-game main { padding-top: 6px; }
 
 /* quiz — dark */
 .cave-card .quiz-card { background: transparent; border: 0; box-shadow: none; }
+.cave-card .quiz-card > .cave-kicker { font-size: .84rem; padding: .2rem .75rem; }
 .cave-card .quiz-top {
-  background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .16);
-  border-radius: 999px; padding: .45rem .8rem; margin-bottom: .7rem;
+  display: flex; align-items: center; gap: .7rem;
+  background: rgba(255, 255, 255, .1); border: 1px solid rgba(255, 255, 255, .2);
+  border-radius: 999px; padding: .5rem .9rem; margin-bottom: .95rem;
 }
-.cave-card .quiz-track { background: rgba(255, 255, 255, .22); }
-.cave-card .quiz-q { color: #fff; font-size: .98rem; margin-bottom: .65rem; }
+.cave-card .quiz-counter { font-weight: 800; font-size: .95rem; color: #ffd166; white-space: nowrap; }
+.cave-card .quiz-track { flex: 1; height: 10px; background: rgba(255, 255, 255, .18); border-radius: 999px; overflow: hidden; }
+.cave-card .quiz-fill {
+  height: 100%; border-radius: 999px; transition: width .35s ease;
+  background: linear-gradient(90deg, #7ed99a, #ffd166);
+  box-shadow: 0 0 10px rgba(126, 217, 154, .55);
+}
+.cave-card .quiz-streak { font-weight: 800; color: #ffb454; white-space: nowrap; }
+.cave-card .quiz-q {
+  color: #fff; font-weight: 800; line-height: 1.45; margin: .1rem 0 .95rem;
+  font-size: clamp(1.2rem, 3vw, 1.7rem); text-shadow: 0 2px 12px rgba(0, 0, 0, .4);
+}
+.cave-card .quiz-qnum {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 2rem; height: 2rem; padding: 0 .5rem; margin-right: .5rem;
+  border-radius: 999px; vertical-align: middle; font-size: 1rem; color: #ffd166;
+  background: rgba(255, 209, 102, .18); border: 1px solid rgba(255, 209, 102, .5);
+}
+.cave-card .quiz-opts { display: grid; grid-template-columns: 1fr; gap: .7rem; }
 .cave-card .quiz-opt {
-  background: rgba(255, 255, 255, .08); border-color: rgba(255, 255, 255, .24); color: #eef3fd;
-  padding: .55rem .75rem; font-size: .92rem;
+  display: flex; align-items: center; gap: .75rem; text-align: left; cursor: pointer;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .13), rgba(255, 255, 255, .06));
+  border: 1.5px solid rgba(255, 255, 255, .3); border-radius: 14px;
+  color: #f2f6ff; padding: .8rem 1rem; min-height: 54px;
+  font-size: 1.06rem; font-weight: 700; line-height: 1.4;
+  transition: transform .12s ease, background .12s ease, border-color .12s ease;
 }
-.cave-card .quiz-opt:hover:not(:disabled) { background: rgba(255, 255, 255, .16); border-color: #ffd166; }
-.cave-card .quiz-opt.correct { background: rgba(88, 190, 110, .25); border-color: #7ed99a; color: #c8f2c3; }
-.cave-card .quiz-opt.wrong { background: rgba(224, 82, 82, .25); border-color: #ff9a8a; color: #ffc9bd; }
-.cave-card .quiz-feedback.ok { background: rgba(88, 190, 110, .16); border-color: rgba(126, 217, 154, .5); color: #d9f7e4; }
-.cave-card .quiz-feedback.no { background: rgba(255, 209, 102, .14); border-color: rgba(255, 209, 102, .45); color: #ffeec9; }
-.cave-card .quiz-feedback { margin-top: .65rem; }
-.cave-card .quiz-result { padding: .6rem 0 .4rem; }
-.cave-card .quiz-score { color: #fff; }
-.cave-card .quiz-msg, .cave-card [data-quiz-msg] { color: #dbe5f7; }
+.cave-card .quiz-opt:hover:not(:disabled) {
+  background: rgba(255, 255, 255, .19); border-color: #ffd166; transform: translateY(-2px);
+}
+.cave-card .quiz-opt:disabled { cursor: default; opacity: .8; }
+.cave-card .quiz-opt.correct {
+  background: rgba(88, 190, 110, .3); border-color: #7ed99a; color: #eaffef;
+  box-shadow: 0 0 16px rgba(126, 217, 154, .4);
+}
+.cave-card .quiz-opt.wrong {
+  background: rgba(224, 82, 82, .28); border-color: #ff9a8a; color: #ffe3dd;
+  animation: cp-shake .32s ease;
+}
+@keyframes cp-shake {
+  25% { transform: translateX(-5px); } 50% { transform: translateX(5px); }
+  75% { transform: translateX(-3px); } 100% { transform: translateX(0); }
+}
+.cave-card .quiz-letter {
+  flex: none; display: inline-flex; align-items: center; justify-content: center;
+  width: 1.95rem; height: 1.95rem; border-radius: 50%; font-size: .95rem; font-weight: 800;
+  background: #ffd166; color: #2a2200;
+}
+.cave-card .quiz-opt.correct .quiz-letter { background: #7ed99a; color: #08340f; }
+.cave-card .quiz-opt.wrong .quiz-letter { background: #ff9a8a; color: #4a120a; }
+.cave-card .quiz-opt.tf { justify-content: center; min-height: 66px; font-size: 1.3rem; font-weight: 800; }
+.cave-card .quiz-feedback {
+  margin-top: .9rem; padding: .8rem 1rem; border-radius: 14px; font-size: 1rem; line-height: 1.55;
+  background: rgba(255, 255, 255, .1); border: 1.5px solid rgba(255, 255, 255, .25); color: #eef3fd;
+  animation: cp-pop .25s ease;
+}
+@keyframes cp-pop { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+.cave-card .quiz-feedback .small { display: inline-block; margin-top: .3rem; font-size: .9rem; }
+.cave-card .quiz-feedback.ok { background: rgba(88, 190, 110, .18); border-color: rgba(126, 217, 154, .55); color: #d9f7e4; }
+.cave-card .quiz-feedback.no { background: rgba(255, 209, 102, .16); border-color: rgba(255, 209, 102, .5); color: #ffeec9; }
+.cave-card .quiz-result { padding: .8rem 0 .5rem; text-align: center; }
+.cave-card .quiz-score { color: #fff; font-size: clamp(1.6rem, 4vw, 2.3rem); font-weight: 800; }
+.cave-card .quiz-stars {
+  font-size: 1.9rem; letter-spacing: .18em; margin: .35rem 0;
+  filter: drop-shadow(0 0 10px rgba(255, 209, 102, .65));
+}
+.cave-card .quiz-msg, .cave-card [data-quiz-msg] { color: #ffe4a8; font-size: 1.02rem; font-weight: 700; }
 
-/* quiz fills the whole stage: no slide picture above the questions */
+/* quiz fills the whole stage: no slide picture above the questions —
+   instead the stage gets a decorated night-sky: colour glows + drifting stars */
+.child-protection .cave-stage.no-picture {
+  background:
+    radial-gradient(1100px 480px at 50% -12%, rgba(126, 217, 154, .18), transparent 62%),
+    radial-gradient(800px 420px at 88% 112%, rgba(255, 209, 102, .15), transparent 62%),
+    radial-gradient(760px 420px at 8% 108%, rgba(96, 165, 250, .17), transparent 62%),
+    #0b1424;
+}
+.child-protection .cave-stage.no-picture::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background-image:
+    radial-gradient(rgba(255, 255, 255, .55) 1.5px, transparent 2px),
+    radial-gradient(rgba(255, 209, 102, .6) 1.5px, transparent 2px),
+    radial-gradient(rgba(126, 217, 154, .55) 1.5px, transparent 2px);
+  background-size: 70px 70px, 110px 110px, 150px 150px;
+  background-position: 0 0, 35px 55px, 80px 20px;
+  opacity: .75;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .child-protection .cave-stage.no-picture::before { animation: cp-star-drift 46s linear infinite; }
+}
+@keyframes cp-star-drift { to { background-position: 70px 140px, 145px 165px, 150px 170px; } }
 .child-protection .cave-stage.no-picture .cave-picture { display: none; }
-.child-protection .cave-stage.no-picture .cave-card-wrap { flex: 1 1 auto; max-height: none; }
+.child-protection .cave-stage.no-picture .cave-card-wrap {
+  position: relative; z-index: 1; flex: 1 1 auto; max-height: none; min-height: 0;
+}
+.child-protection .cave-stage.no-picture .cave-card {
+  border-color: rgba(255, 255, 255, .3); box-shadow: 0 22px 60px rgba(0, 0, 0, .5);
+}
 
 /* sentences — compact, fits one screen */
 .sent-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: .45rem; color: #fff; }

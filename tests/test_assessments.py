@@ -231,6 +231,7 @@ def test_the_child_protection_task_page_runs_the_course_and_quiz(
     css = (Path(__file__).resolve().parent.parent / "static/styles.css").read_text(
         encoding="utf-8")
     assert ".child-protection [hidden] { display: none !important; }" in css
+    assert "cp-star-drift" in css                # decorated quiz backdrop
     # course = five lessons; every one of the 33 slides appears exactly once
     assert page.count('data-lesson="') == 5
     for n in range(1, 34):
@@ -243,6 +244,8 @@ def test_the_child_protection_task_page_runs_the_course_and_quiz(
     assert "data-score-pass" not in page          # no more 8/10 pass mark
     assert "騙徒就係用假身份嚟呃人" in page        # why-wrong reason for Q1
     assert "'no-picture'" in page                # quiz drops the PPT picture
+    assert "quiz-letter" in page                 # A/B/C/D badge letters
+    assert "data-cheer" in page                  # cave-style tap cheers
     assert "網上識嘅朋友，可能用假相" in page          # quiz question (slide 7/10)
     assert "六步處理法嘅第一步係邊一步？" in page      # quiz question (slide 20)
     assert "2755 1122 防止虐待兒童會" in page          # quiz option (slide 23)
