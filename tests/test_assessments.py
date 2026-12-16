@@ -243,7 +243,8 @@ def test_the_child_protection_task_page_runs_the_course_and_quiz(
     assert "全部答啱先過關" in page
     assert "data-score-pass" not in page          # no more 8/10 pass mark
     assert "騙徒就係用假身份嚟呃人" in page        # why-wrong reason for Q1
-    assert "'no-picture'" in page                # quiz drops the PPT picture
+    assert "v === 'quiz' || v === 'sentences'" in page   # quiz + sentences drop the PPT picture
+    assert "height: 132px" in css                # examples are big enough to read
     assert "quiz-letter" in page                 # A/B/C/D badge letters
     assert "補答" in page                         # retry round re-asks the wrong ones
     assert "cave-exit-overlay" in page           # leaving asks for confirmation
