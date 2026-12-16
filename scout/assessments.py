@@ -69,7 +69,7 @@ BUILT_IN_OTHER_ITEMS = [
         "criteria_json": [
             {"id": "c1", "zh": "已細心閱讀全部33頁保護兒童投影片",
              "en": "Read all33 child-protection slides carefully"},
-            {"id": "c2", "zh": "已寫好6句「情境＋點樣保護自己」句子",
+            {"id": "c2", "zh": "已寫好6句「情境＋如何保護自己」句子",
              "en": "Wrote6 sentences: a situation + how you protect yourself"},
             {"id": "c3", "zh": "已用Gemini生成漫畫並上載成品",
              "en": "Made the comic with Gemini and uploaded it"},

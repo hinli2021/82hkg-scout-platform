@@ -56,7 +56,7 @@
                 <p class="small ok">✓ {{ L('已獲領袖批核，考核完成。', 'Approved by a leader — assessment complete.') }}</p>
                 <a class="btn ghost" href="{{ task_urls[item.id] }}">{{ L('重看投影片', 'Review the slides') }}</a>
               {% else %}
-                <p class="small muted">{{ L('讀投影片 → 寫6句 → 用 Gemini 生成漫畫 → 上載等批核。', 'Read the slides → write 6 sentences → make the comic with Gemini → upload for approval.') }}</p>
+                <p class="small muted">{{ L('閱讀投影片 → 寫6句 → 用 Gemini 生成漫畫 → 上載等待批核。', 'Read the slides → write 6 sentences → make the comic with Gemini → upload for approval.') }}</p>
                 <a class="btn primary" href="{{ task_urls[item.id] }}">▶ {{ L('開始任務', 'Start the task') }}</a>
               {% endif %}
             {% elif item.latest and item.latest.status == 'pending' %}
