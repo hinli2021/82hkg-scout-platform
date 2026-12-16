@@ -245,6 +245,7 @@ def test_the_child_protection_task_page_runs_the_course_and_quiz(
     assert "騙徒就係用假身份嚟呃人" in page        # why-wrong reason for Q1
     assert "'no-picture'" in page                # quiz drops the PPT picture
     assert "quiz-letter" in page                 # A/B/C/D badge letters
+    assert "補答" in page                         # retry round re-asks the wrong ones
     assert "data-cheer" in page                  # cave-style tap cheers
     assert "網上識嘅朋友，可能用假相" in page          # quiz question (slide 7/10)
     assert "六步處理法嘅第一步係邊一步？" in page      # quiz question (slide 20)

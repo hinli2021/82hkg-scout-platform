@@ -299,6 +299,7 @@
   var state = {view: 'start', lesson: 0, slide: 0,
                done: [false, false, false, false, false],
                qi: 0, score: 0, streak: 0, best: 0, misses: 0, passed: false,
+               round: 1, wrongQs: [], queue: [],
                sents: ["", "", "", "", "", "", "", ""]};
   try {
     var saved = JSON.parse(localStorage.getItem(KEY) || "null");
@@ -308,6 +309,9 @@
   } catch (e) {}
   if (!Array.isArray(state.done) || state.done.length !== 5) state.done = [false, false, false, false, false];
   if (!Array.isArray(state.sents) || state.sents.length !== 6) state.sents = ["", "", "", "", "", ""];
+  if (!Array.isArray(state.wrongQs)) state.wrongQs = [];
+  if (!Array.isArray(state.queue)) state.queue = [];
+  if (state.round !== 2) state.round = 1;
   function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
 
   var screens = root.querySelectorAll('[data-screen]');
@@ -349,7 +353,8 @@
     if (v === 'start') text = '🛡️ 保護兒童章';
     else if (v === 'intro') text = '第 ' + (state.lesson + 1) + ' / 5 課 · 今課重點';
     else if (v === 'slide') text = '第 ' + (state.lesson + 1) + ' / 5 課 · 投影片 ' + (state.slide + 1) + ' / ' + COUNTS[state.lesson];
-    else if (v === 'quiz') text = state.qi >= TOTAL_Q ? '🧠 小測 · 結果' : '🧠 小測 ' + (state.qi + 1) + ' / ' + TOTAL_Q;
+    else if (v === 'quiz') text = state.round === 2 ? '🧠 小測 · 補答剩 ' + state.queue.length + ' 題'
+      : state.qi >= TOTAL_Q ? '🧠 小測 · 結果' : '🧠 小測 ' + (state.qi + 1) + ' / ' + TOTAL_Q;
     else if (v === 'sentences') text = '✍️ 寫6句 · ' + state.sents.filter(function (s) { return s.trim(); }).length + ' / 6';
     else text = latestStatus ? (latestStatus === 'completed' ? '✓ 已完成' : latestStatus === 'pending' ? '⏳ 等候批核' : '📤 重新上載') : '📤 上載作品';
     if (hudMid) hudMid.textContent = text;
@@ -501,15 +506,30 @@
   var resultEl = root.querySelector('[data-quiz-result]');
   var answered = false;
 
+  function quizIndex() { return state.round === 2 ? state.queue[0] : state.qi; }
+  function solvedCount() {
+    return state.round === 2 ? state.score + (state.wrongQs.length - state.queue.length) : state.score;
+  }
+  function nextLabel() {
+    var last = state.round === 2 ? state.queue.length === 0 : state.qi === TOTAL_Q - 1;
+    return last ? '睇結果 🎯' : '下一題 →';
+  }
+
   function renderQuiz() {
-    if (state.qi >= TOTAL_Q) { showResult(); return; }
+    /* round 1 walks all ten questions (wrong answers move on); round 2
+       re-asks only the wrong ones until every one of them is right */
+    if (state.round === 2 ? !state.queue.length : state.qi >= TOTAL_Q) { showResult(); return; }
     liveEl.hidden = false; resultEl.hidden = true;
     answered = false;
-    var q = QUIZ[state.qi];
-    counterEl.textContent = (state.qi + 1) + ' / ' + TOTAL_Q;
-    fillEl.style.width = Math.round(state.qi / TOTAL_Q * 100) + '%';
+    var idx = quizIndex();
+    var q = QUIZ[idx];
+    var wrongTotal = state.wrongQs.length;
+    counterEl.textContent = state.round === 2
+      ? '補答 ' + (wrongTotal - state.queue.length + 1) + ' / ' + wrongTotal
+      : (state.qi + 1) + ' / ' + TOTAL_Q;
+    fillEl.style.width = Math.round(solvedCount() / TOTAL_Q * 100) + '%';
     streakEl.textContent = state.streak >= 2 ? '🔥 ' + state.streak : '';
-    qEl.innerHTML = '<b class="quiz-qnum">' + (state.qi + 1) + '</b>' + escapeHtml(q.q);
+    qEl.innerHTML = '<b class="quiz-qnum">' + (idx + 1) + '</b>' + escapeHtml(q.q);
     optsEl.innerHTML = '';
     q.o.forEach(function (opt, i) {
       var b = document.createElement('button');
@@ -526,38 +546,64 @@
 
   function answer(i, btn) {
     if (answered) return;
-    var q = QUIZ[state.qi];
+    var idx = quizIndex();
+    var q = QUIZ[idx];
     if (i !== q.a) {
-      /* wrong pick: stay on this question, disable the option, say why it is
-         wrong and point at the right answer — the scout redoes the question */
-      btn.disabled = true;
-      btn.classList.add('wrong');
       state.misses++;
       state.streak = 0;
       streakEl.textContent = '';
+      if (window.FX) window.FX.sfx('wrong');
+      var why = escapeHtml(q.x && q.x[i] ? q.x[i] : '再睇清楚題目。');
+      var guide = '<br><span class="small">' + escapeHtml(q.w) + '</span>';
+      if (state.round === 2) {
+        /* retry round: stay on this question until it is answered right */
+        btn.disabled = true;
+        btn.classList.add('wrong');
+        fbEl.hidden = false;
+        fbEl.className = 'quiz-feedback no';
+        fbEl.innerHTML = '❌ 唔啱 — ' + why + guide +
+            '<br><span class="small">💪 再試一次，揀過另一個答案！</span>';
+        save();
+        return;
+      }
+      /* first pass: lock it, reveal the right answer, continue after all ten —
+         the question comes back in the retry round */
+      answered = true;
+      if (state.wrongQs.indexOf(idx) < 0) state.wrongQs.push(idx);
+      optsEl.querySelectorAll('.quiz-opt').forEach(function (b, bi) {
+        b.disabled = true;
+        if (bi === q.a) b.classList.add('correct');
+        else if (bi === i) b.classList.add('wrong');
+      });
       fbEl.hidden = false;
       fbEl.className = 'quiz-feedback no';
-      fbEl.innerHTML = '\u274c \u5514\u5571 \u2014 ' + escapeHtml(q.x && q.x[i] ? q.x[i] : '\u518d\u778b\u6e05\u695a\u984c\u76ee\u3002') +
-          '<br><span class="small">' + escapeHtml(q.w) + '</span>' +
-          '<br><span class="small">\ud83d\udcaa \u518d\u8a66\u4e00\u6b21\uff0c\u63c0\u904e\u53e6\u4e00\u500b\u7b54\u6848\uff01</span>';
-      if (window.FX) window.FX.sfx('wrong');
+      fbEl.innerHTML = '❌ 唔啱 — ' + why + guide +
+          '<br><span class="small">💡 呢題一陣會再問你一次</span>';
+      nextWrap.hidden = false;
+      nextBtn.textContent = nextLabel();
       save();
       return;
     }
     answered = true;
+    if (state.round === 2) state.queue.shift();
+    else {
+      state.score++;
+      var k = state.wrongQs.indexOf(idx);
+      if (k >= 0) state.wrongQs.splice(k, 1);
+    }
     optsEl.querySelectorAll('.quiz-opt').forEach(function (b, bi) {
       b.disabled = true;
       if (bi === q.a) b.classList.add('correct');
     });
-    state.score++; state.streak++;
+    state.streak++;
     if (state.streak > state.best) state.best = state.streak;
-    streakEl.textContent = state.streak >= 2 ? '\ud83d\udd25 ' + state.streak : '';
+    streakEl.textContent = state.streak >= 2 ? '🔥 ' + state.streak : '';
     fbEl.hidden = false;
     fbEl.className = 'quiz-feedback ok';
-    fbEl.innerHTML = '\u2705 \u7b54\u556f\uff01<br><span class="small">' + escapeHtml(q.w) + '</span>';
-    if (window.FX) { window.FX.burst(btn, 14, ['\ud83c\udf89', '\u2728', '\u2b50']); window.FX.sfx('correct'); }
+    fbEl.innerHTML = '✅ 答啱！<br><span class="small">' + escapeHtml(q.w) + '</span>';
+    if (window.FX) { window.FX.burst(btn, 14, ['🎉', '✨', '⭐']); window.FX.sfx('correct'); }
     nextWrap.hidden = false;
-    nextBtn.textContent = state.qi === TOTAL_Q - 1 ? '\u774b\u7d50\u679c \ud83c\udfaf' : '\u4e0b\u4e00\u984c \u2192';
+    nextBtn.textContent = nextLabel();
     save();
   }
 
@@ -568,10 +614,14 @@
   }
 
   nextBtn.addEventListener('click', function () {
+    if (state.round === 2) { save(); renderQuiz(); return; }
     state.qi++;
     save();
-    if (state.qi >= TOTAL_Q) showResult();
-    else renderQuiz();
+    if (state.qi >= TOTAL_Q) {
+      /* all ten first-pass questions done: re-ask the wrong ones, if any */
+      if (state.wrongQs.length) { state.round = 2; state.queue = state.wrongQs.slice(); renderQuiz(); }
+      else showResult();
+    } else renderQuiz();
   });
 
   function showResult() {
@@ -582,7 +632,7 @@
     counterEl.textContent = TOTAL_Q + ' / ' + TOTAL_Q;
     state.passed = true;
     save();
-    root.querySelector('[data-quiz-scoretext]').textContent = '\ud83c\udfc6 ' + state.score + ' / ' + TOTAL_Q;
+    root.querySelector('[data-quiz-scoretext]').textContent = '\ud83c\udfc6 ' + (state.score + state.wrongQs.length) + ' / ' + TOTAL_Q;
     root.querySelector('[data-quiz-stars]').textContent = '\u2b50\u2b50\u2b50';
     root.querySelector('[data-quiz-msg]').textContent = state.misses
       ? '\u5168\u90e8\u7b54\u556f\uff01\u4f60\u8a66\u548c\u5171 ' + (TOTAL_Q + state.misses) + ' \u6b21\uff0c\u5168\u90e8\u6210\u529f\ud83d\udcaa\ud83c\udf89'
@@ -593,7 +643,8 @@
   }
 
   root.querySelector('[data-quiz-retry]').addEventListener('click', function () {
-    state.qi = 0; state.score = 0; state.streak = 0; state.misses = 0; save(); renderQuiz();
+    state.qi = 0; state.score = 0; state.streak = 0; state.misses = 0;
+    state.round = 1; state.wrongQs = []; state.queue = []; save(); renderQuiz();
   });
   root.querySelector('[data-quiz-continue]').addEventListener('click', function () { showView('sentences'); });
 
