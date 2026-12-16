@@ -312,6 +312,11 @@
   if (!Array.isArray(state.wrongQs)) state.wrongQs = [];
   if (!Array.isArray(state.queue)) state.queue = [];
   if (state.round !== 2) state.round = 1;
+  /* the quiz never survives an entry: coming back starts it from question 1
+     (passed is kept so the sentences/upload gates still hold) */
+  state.qi = 0; state.score = 0; state.streak = 0; state.misses = 0;
+  state.round = 1; state.wrongQs = []; state.queue = [];
+  if (state.passed && state.view === 'quiz') state.view = 'sentences';
   function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
 
   var screens = root.querySelectorAll('[data-screen]');
@@ -648,6 +653,80 @@
   });
   root.querySelector('[data-quiz-continue]').addEventListener('click', function () { showView('sentences'); });
 
+  /* ── leaving the game asks first (same as the cave) ──────────────────── */
+  var exitOverlay = document.createElement('div');
+  exitOverlay.className = 'cave-exit-overlay';
+  exitOverlay.hidden = true;
+  exitOverlay.innerHTML =
+    '<div class="cave-exit-dialog" role="alertdialog" aria-modal="true" ' +
+      'aria-labelledby="cp-exit-title" aria-describedby="cp-exit-message">' +
+      '<span class="cave-kicker">離開遊戲</span>' +
+      '<h2 id="cp-exit-title">要離開任務嗎？</h2>' +
+      '<p id="cp-exit-message">離開後，小測會由第一題重新開始；上堂進度和已寫嘅句子會保留。</p>' +
+      '<div class="cave-exit-actions">' +
+        '<button type="button" class="btn primary" data-cp-stay>\u7e7c\u7e8c\u904a\u6232</button>' +
+        '<button type="button" class="btn ghost" data-cp-leave>\u96e2\u958b\u904a\u6232</button>' +
+      '</div>' +
+    '</div>';
+  document.body.appendChild(exitOverlay);
+  var pendingExit = null;
+  var lastFocus = null;
+  var approvedExit = false;
+  function finishExit(leave) {
+    if (exitOverlay.hidden) return;
+    var callback = pendingExit;
+    pendingExit = null;
+    if (exitOverlay.contains(document.activeElement)) document.activeElement.blur();
+    exitOverlay.hidden = true;
+    document.body.classList.remove('cave-exit-open');
+    if (leave) { approvedExit = true; if (callback) callback(); }
+    else if (lastFocus && lastFocus.isConnected && lastFocus !== document.body) lastFocus.focus();
+    lastFocus = null;
+  }
+  exitOverlay.addEventListener('click', function (ev) {
+    if (ev.target.closest('[data-cp-stay]') || ev.target === exitOverlay) finishExit(false);
+    else if (ev.target.closest('[data-cp-leave]')) finishExit(true);
+  });
+  exitOverlay.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); finishExit(false); }
+    if (ev.key !== 'Tab') return;
+    var stay = exitOverlay.querySelector('[data-cp-stay]');
+    var leave = exitOverlay.querySelector('[data-cp-leave]');
+    if (ev.shiftKey && document.activeElement === stay) { ev.preventDefault(); leave.focus(); }
+    else if (!ev.shiftKey && document.activeElement === leave) { ev.preventDefault(); stay.focus(); }
+  });
+  function requestExit(callback) {
+    if (latestStatus) { if (callback) callback(); return; }  /* submitted already: leave freely */
+    if (!exitOverlay.hidden) return;
+    pendingExit = callback;
+    lastFocus = document.activeElement;
+    exitOverlay.hidden = false;
+    document.body.classList.add('cave-exit-open');
+    exitOverlay.querySelector('[data-cp-stay]').focus();
+  }
+  /* every in-page link (HUD, breadcrumbs, header) passes the same warning */
+  document.addEventListener('click', function (ev) {
+    if (latestStatus) return;
+    if (ev.defaultPrevented || ev.button !== 0 ||
+        ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
+    var anchor = ev.target.closest ? ev.target.closest('a[href]') : null;
+    if (!anchor || anchor.target === '_blank' || anchor.hasAttribute('download')) return;
+    var href = anchor.getAttribute('href');
+    if (!href || href.charAt(0) === '#') return;
+    ev.preventDefault();
+    ev.stopImmediatePropagation();
+    requestExit(function () { window.location.assign(anchor.href); });
+  }, true);
+  /* closing or reloading mid-quiz gets the browser's own warning; the quiz
+     restarts on the next entry either way (the load reset above) */
+  window.addEventListener('beforeunload', function (ev) {
+    if (approvedExit || latestStatus) return;
+    if (!(state.qi > 0 || state.round === 2)) return;
+    ev.preventDefault();
+    ev.returnValue = '';
+  });
+  window.addEventListener('pageshow', function (ev) { if (ev.persisted) approvedExit = false; });
+
   /* ── 6句 ──────────────────────────────────────────────── */
   var sentInputs = root.querySelectorAll('[data-sent]');
   var sentCount = root.querySelector('[data-sent-count]');
@@ -700,7 +779,7 @@
     var ta = root.querySelector('[data-notes]');
     if (!ta) return;
     var lines = [];
-    if (state.passed && state.qi >= TOTAL_Q) lines.push('小測驗：10題全部答啱（錯 ' + state.misses + ' 次）');
+    if (state.passed) lines.push('小測驗：10題全部答啱（錯 ' + state.misses + ' 次）');
     var anyFilled = false;
     state.sents.forEach(function (s, i) {
       if (s.trim().length > 0) {
