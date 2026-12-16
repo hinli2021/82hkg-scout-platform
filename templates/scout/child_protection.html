@@ -169,7 +169,7 @@
               <div class="quiz-opts" data-quiz-opts></div>
               <div class="quiz-feedback" data-quiz-feedback hidden></div>
               <div class="quiz-next" data-quiz-next-wrap hidden style="text-align:right">
-                <button class="btn primary" type="button" data-quiz-next>{{ L('下一題', 'Next') }} →</button>
+                <button class="btn primary big" type="button" data-quiz-next data-cheer="🎉,✨">{{ L('下一題', 'Next') }} →</button>
               </div>
             </div>
             <div class="quiz-result" data-quiz-result hidden>
@@ -178,7 +178,7 @@
               <p class="small" data-quiz-msg style="text-align:center"></p>
               <div style="display:flex; gap:.6rem; justify-content:center; flex-wrap:wrap">
                 <button class="btn ghost" type="button" data-quiz-retry hidden>↻ {{ L('再挑戰一次', 'Try again') }}</button>
-                <button class="btn primary" type="button" data-quiz-continue hidden>✅ {{ L('通關！去寫6句', 'Passed! Write 6 sentences') }} →</button>
+                <button class="btn primary big" type="button" data-quiz-continue data-cheer="🎉,🎊" hidden>✅ {{ L('通關！去寫6句', 'Passed! Write 6 sentences') }} →</button>
               </div>
             </div>
           </div>
@@ -509,13 +509,13 @@
     counterEl.textContent = (state.qi + 1) + ' / ' + TOTAL_Q;
     fillEl.style.width = Math.round(state.qi / TOTAL_Q * 100) + '%';
     streakEl.textContent = state.streak >= 2 ? '🔥 ' + state.streak : '';
-    qEl.textContent = (state.qi + 1) + '. ' + q.q;
+    qEl.innerHTML = '<b class="quiz-qnum">' + (state.qi + 1) + '</b>' + escapeHtml(q.q);
     optsEl.innerHTML = '';
     q.o.forEach(function (opt, i) {
       var b = document.createElement('button');
       b.type = 'button';
       b.className = 'quiz-opt' + (q.o.length === 2 ? ' tf' : '');
-      b.textContent = (q.o.length === 2 ? '' : String.fromCharCode(65 + i) + '. ') + opt;
+      b.innerHTML = (q.o.length === 2 ? '' : '<b class="quiz-letter">' + String.fromCharCode(65 + i) + '</b>') + escapeHtml(opt);
       b.addEventListener('click', function () { answer(i, b); });
       optsEl.appendChild(b);
     });
@@ -540,6 +540,7 @@
       fbEl.innerHTML = '\u274c \u5514\u5571 \u2014 ' + escapeHtml(q.x && q.x[i] ? q.x[i] : '\u518d\u778b\u6e05\u695a\u984c\u76ee\u3002') +
           '<br><span class="small">' + escapeHtml(q.w) + '</span>' +
           '<br><span class="small">\ud83d\udcaa \u518d\u8a66\u4e00\u6b21\uff0c\u63c0\u904e\u53e6\u4e00\u500b\u7b54\u6848\uff01</span>';
+      if (window.FX) window.FX.sfx('wrong');
       save();
       return;
     }
@@ -554,6 +555,7 @@
     fbEl.hidden = false;
     fbEl.className = 'quiz-feedback ok';
     fbEl.innerHTML = '\u2705 \u7b54\u556f\uff01<br><span class="small">' + escapeHtml(q.w) + '</span>';
+    if (window.FX) { window.FX.burst(btn, 14, ['\ud83c\udf89', '\u2728', '\u2b50']); window.FX.sfx('correct'); }
     nextWrap.hidden = false;
     nextBtn.textContent = state.qi === TOTAL_Q - 1 ? '\u774b\u7d50\u679c \ud83c\udfaf' : '\u4e0b\u4e00\u984c \u2192';
     save();
@@ -574,6 +576,7 @@
 
   function showResult() {
     /* every question was answered correctly to get here — always a pass */
+    if (window.FX) { window.FX.sfx('fanfare'); window.FX.burst(resultEl, 20, ['\ud83c\udf89', '\u2b50', '\ud83c\udfc6']); }
     liveEl.hidden = true; resultEl.hidden = false;
     fillEl.style.width = '100%';
     counterEl.textContent = TOTAL_Q + ' / ' + TOTAL_Q;
