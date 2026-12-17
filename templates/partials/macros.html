@@ -225,7 +225,7 @@
   {%- set en = person.get('display_name_en', '') if person is mapping else person.display_name_en -%}
   <span class="nm {{ cls }}">
     <span class="nm-en">{{ en or zh }}</span>
-    {%- if zh and en and lang != 'en' %}<span class="nm-zh">{{ zh }}</span>{% endif %}
+    {%- if zh and en and zh != en and lang != 'en' %}<span class="nm-zh">{{ zh }}</span>{% endif %}
   </span>
 {% endmacro %}
 

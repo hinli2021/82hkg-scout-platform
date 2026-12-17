@@ -1211,7 +1211,8 @@ def card_photo_crop(user_id: str):
     if previous_id and previous_id != new_id:
         st.delete_file(previous_id)
     audit(g.user, "card_photo_crop", "profiles", user_id, {"status": status})
-    return ok(card_photo_url=url, card_photo_status=status)
+    return ok(card_photo_url=url, card_photo_status=status,
+                   display_url=url_for("profile_routes.card_photo_media", user_id=user_id))
 
 
 @leader_routes.post("/leader/review/<record_id>")

@@ -155,7 +155,7 @@
     front = '<span class="poke-head"><span class="poke-name">' + esc(name) + "</span>"
         + '<span class="poke-hp"><span class="poke-type">' + esc(mascot.emoji || "🐣") + "</span></span></span>"
         + '<span class="char-portrait poke-art">'
-        + (member.card_photo_url ? '<img class="char-photo" src="' + esc(member.card_photo_url) + '" alt="">'
+        + (member.card_photo_url ? '<img class="char-photo" src="/media/card-photo/' + encodeURIComponent(member.id) + '" alt="">'
                       : (mascot.img ? '<img src="' + esc(mascot.img) + '" alt="">'
                       : '<span class="char-portrait-emoji" aria-hidden="true">' + esc(mascot.emoji || "🐣") + "</span>"))
         + '<span class="char-avatar" aria-hidden="true">' + esc(member.avatar || "🦊") + "</span></span>"

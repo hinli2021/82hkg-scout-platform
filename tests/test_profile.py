@@ -519,15 +519,16 @@ def test_an_uploaded_photo_waits_for_a_leader_then_lands_on_my_card(store, new_s
 
     # the leader finds it in the review queue and approves it there
     queue = leader_client.get("/leader/review").get_data(as_text=True)
-    assert row["card_photo_url"] in queue and "個人卡相片待批准" in queue
+    assert f"/media/card-photo/{new_scout.id}" in queue and "個人卡相片待批准" in queue
+    assert 'alt="<span' not in queue and 'data-photo-name="<span' not in queue  # alt/title stay plain text, never macro HTML
     reply = leader_client.post(f"/leader/card-photos/{new_scout.id}", data={"action": "approve"})
     assert reply.status_code in (200, 302)
     assert store.get("profiles", new_scout.id)["card_photo_status"] == "approved"
 
     page = new_scout.get("/profile").get_data(as_text=True)
-    assert "char-photo" in page and row["card_photo_url"] in page
+    assert "char-photo" in page and f"/media/card-photo/{new_scout.id}" in page
     seen = visitor.get(f"/profile/{new_scout.id}").get_data(as_text=True)
-    assert "char-photo" in seen and row["card_photo_url"] in seen
+    assert "char-photo" in seen and f"/media/card-photo/{new_scout.id}" in seen
 
     # a replacement goes back to waiting, off the card, until approved again;
     # and a leader can send a photo back instead
@@ -550,6 +551,53 @@ def test_an_uploaded_photo_waits_for_a_leader_then_lands_on_my_card(store, new_s
     reply = new_scout.post(f"/leader/card-photos/{new_scout.id}", data={"action": "approve"})
     assert reply.status_code in (302, 403)
     assert store.get("profiles", new_scout.id)["card_photo_status"] == "pending"
+
+
+def test_card_photos_are_served_by_the_platform(store, new_scout, app, leader_client):
+    """Every <img> points at /media/card-photo/<id>: same-origin bytes that
+    work on any device, re-encoded to JPEG so even a browser that cannot
+    decode AVIF shows the picture. Signed-out gets nothing; a scout with no
+    photo gets 404; the raw storage URL never appears in the page."""
+    import io as _io
+
+    from PIL import Image
+    # signed out: no photo bytes
+    reply = app.test_client().get(f"/media/card-photo/{new_scout.id}")
+    assert reply.status_code in (302, 401)
+    # a scout with nothing on file: 404
+    reply = new_scout.get(f"/media/card-photo/{new_scout.id}")
+    assert reply.status_code == 404
+
+    _complete(new_scout)
+    buffer = _io.BytesIO()
+    Image.new("RGB", (60, 80), (200, 30, 30)).save(buffer, format="PNG")
+    new_scout.post("/profile/card-photo",
+                   data={"card_photo": (_io.BytesIO(buffer.getvalue()), "card.png")})
+    row = store.get("profiles", new_scout.id)
+
+    # the stored file may be AVIF/WebP; what the browser gets is JPEG
+    reply = new_scout.get(f"/media/card-photo/{new_scout.id}")
+    assert reply.status_code == 200
+    assert reply.mimetype == "image/jpeg"
+    assert reply.headers.get("Cache-Control", "").startswith("public")
+    assert reply.headers.get("ETag")
+    with Image.open(_io.BytesIO(reply.data)) as shown:
+        assert shown.format == "JPEG" and shown.size == (60, 80)
+    # a second fetch with the ETag answered: 304, no bytes
+    again = new_scout.get(f"/media/card-photo/{new_scout.id}",
+                          headers={"If-None-Match": reply.headers["ETag"]})
+    assert again.status_code == 304 and not again.data
+
+    # the source (uncropped original) is the same route with which=source
+    new_scout.post("/profile/card-photo", data={
+        "card_photo": (_io.BytesIO(buffer.getvalue()), "card.png"),
+        "card_photo_source": (_io.BytesIO(buffer.getvalue()), "source.png"),
+    })
+    reply = new_scout.get(f"/media/card-photo/{new_scout.id}?which=source")
+    assert reply.status_code == 200 and reply.mimetype == "image/jpeg"
+
+    # a leader can fetch it too (the review page shows the same pictures)
+    assert leader_client.get(f"/media/card-photo/{new_scout.id}").status_code == 200
 
 
 def test_an_old_generated_card_picture_no_longer_covers_the_card(store, new_scout):
