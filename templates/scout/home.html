@@ -123,6 +123,38 @@
   {% endfor %}
 </div>
 
+{# ── 考核 ── 專科徽章與其他考核，主頁一步直達 ───────────────────────────── #}
+{% if assessments %}
+<div class="section-title">
+  <h2>📋 {{ L('考核', 'Assessments') }}</h2>
+  <a class="btn ghost small" href="{{ url_for('scout_routes.assessment_hub') }}" style="margin-left:auto">{{ L('考核總覽', 'All assessments') }} ›</a>
+</div>
+<div class="badge-tiles feature-tiles">
+  {% set specialty_all = assessments.specialty_total > 0 and assessments.specialty_done >= assessments.specialty_total %}
+  <a class="badge-tile feature-tile {{ 'earned' if specialty_all }}"
+     href="{{ url_for('scout_routes.specialty_badges') }}">
+    <span class="tile-state">{{ '✓' if specialty_all else '▶' }}</span>
+    <span class="tile-emoji plate">🏅</span>
+    <span class="tile-title">{{ L('專科徽章', 'Proficiency badges') }}</span>
+    <span class="tile-meta">{{ assessments.specialty_done }}/{{ assessments.specialty_total }} {{ L('已批核', 'approved') }}</span>
+    <span class="tile-meta">{{ L('完成後提交領袖批核', 'Submit to a leader when complete') }}</span>
+    <span class="tile-bar"><i class="{{ 'done' if specialty_all }}"
+ style="width: {{ (100 * assessments.specialty_done // assessments.specialty_total) if assessments.specialty_total else 0 }}%"></i></span>
+  </a>
+  {% set other_all = assessments.other_total > 0 and assessments.other_done >= assessments.other_total %}
+  <a class="badge-tile feature-tile {{ 'earned' if other_all }}"
+     href="{{ url_for('scout_routes.other_assessments') }}">
+    <span class="tile-state">{{ '✓' if other_all else '▶' }}</span>
+    <span class="tile-emoji plate">📋</span>
+    <span class="tile-title">{{ L('其他考核', 'Other assessments') }}</span>
+    <span class="tile-meta">{{ assessments.other_done }}/{{ assessments.other_total }} {{ L('已批核', 'approved') }}</span>
+    <span class="tile-meta">{{ L('團內新增的考核項目', 'Assessments added by your leaders') }}</span>
+    <span class="tile-bar"><i class="{{ 'done' if other_all }}"
+ style="width: {{ (100 * assessments.other_done // assessments.other_total) if assessments.other_total else 0 }}%"></i></span>
+  </a>
+</div>
+{% endif %}
+
 {# ── 建議 ─────────────────────────────────────────────────────────────── #}
 <div class="section-title"><h2>💡 {{ L('建議', 'Suggestions') }}</h2></div>
 {% if suggestions.all %}

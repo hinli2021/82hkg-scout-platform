@@ -69,6 +69,29 @@ def _home_context(user: dict) -> dict:
         "daily": _daily_teaser(st, user["id"]),
         "gacha": _gacha_teaser(st, user),
         "feedback": _feedback_teaser(st, user["id"]),
+        "assessments": _assessment_teaser(st, user["id"]),
+    }
+
+
+def _assessment_teaser(st, user_id: str):
+    """Home 考核 section: the two assessment doors with their counts.
+
+    None while no assessment is published — the section then stays off the
+    page rather than showing two empty 0/0 tiles.
+    """
+    items = assessment_items_for_scout(st, user_id)
+    specialty = [row for row in items if row.get("category") == "specialty"]
+    other = [row for row in items if row.get("category") == "other"]
+    if not specialty and not other:
+        return None
+
+    def done(rows):
+        return sum(1 for row in rows
+                   if (row.get("latest") or {}).get("status") == "completed")
+
+    return {
+        "specialty_total": len(specialty), "specialty_done": done(specialty),
+        "other_total": len(other), "other_done": done(other),
     }
 
 
