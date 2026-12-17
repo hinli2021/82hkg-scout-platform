@@ -54,7 +54,7 @@
             {{ L('請先看清楚：必須是童軍本人的真人相片，而且清楚見到樣子，才可批准顯示在個人卡上。卡通、AI 圖、風景或別人的相片請退回。',
                  'Check first: it must be a real-life photo of the scout, with their face clearly visible, before it may show on their card. Send back cartoons, AI pictures, scenery or someone else’s photo.') }}
           </p>
-          <img data-photo-of="{{ item.who.get('id') }}" src="{{ item.profile.get('card_photo_url') }}" alt="{{ name_of(item.who) }}"
+          <img data-photo-of="{{ item.who.get('id') }}" src="{{ url_for('profile_routes.card_photo_media', user_id=item.who.get('id')) }}" alt="{{ item.who.get('display_name_zh') or item.who.get('display_name_en') or item.who.get('username') or '' }}"
                style="max-width:240px; width:100%; border-radius:10px; border:1px solid var(--line)">
           <div class="row wrap" style="gap:.5rem; margin-top:.6rem">
             <form method="post" action="{{ url_for('leader_routes.card_photo_action', user_id=item.who.get('id')) }}"
@@ -64,8 +64,8 @@
             </form>
             <button class="btn" type="button" data-photo-edit
                     data-photo-user="{{ item.who.get('id') }}"
-                    data-photo-name="{{ name_of(item.who) }}"
-                    data-photo-src="{{ item.profile.get('card_photo_source_url') or item.profile.get('card_photo_url') }}">
+                    data-photo-name="{{ item.who.get('display_name_zh') or item.who.get('display_name_en') or item.who.get('username') or '' }}"
+                    data-photo-src="{{ url_for('profile_routes.card_photo_media', user_id=item.who.get('id'), which='source') }}">
               ✂️ {{ L('調整相片（放大／縮細／移動）', 'Adjust (zoom / move)') }}
             </button>
           </div>
@@ -87,12 +87,12 @@
   <div class="photo-manage-grid">
     {% for item in approved_photos %}
       <div class="photo-manage-card">
-        <img data-photo-of="{{ item.who.get('id') }}" src="{{ item.profile.get('card_photo_url') }}" alt="{{ name_of(item.who) }}">
+        <img data-photo-of="{{ item.who.get('id') }}" src="{{ url_for('profile_routes.card_photo_media', user_id=item.who.get('id')) }}" alt="{{ item.who.get('display_name_zh') or item.who.get('display_name_en') or item.who.get('username') or '' }}">
         <strong class="small">{{ name_of(item.who) }}</strong>
         <button class="btn" type="button" data-photo-edit
                 data-photo-user="{{ item.who.get('id') }}"
-                data-photo-name="{{ name_of(item.who) }}"
-                data-photo-src="{{ item.profile.get('card_photo_source_url') or item.profile.get('card_photo_url') }}">
+                data-photo-name="{{ item.who.get('display_name_zh') or item.who.get('display_name_en') or item.who.get('username') or '' }}"
+                data-photo-src="{{ url_for('profile_routes.card_photo_media', user_id=item.who.get('id'), which='source') }}">
           ✂️ {{ L('調整', 'Adjust') }}
         </button>
       </div>
@@ -393,7 +393,7 @@
       if (!data || !data.ok) throw new Error('failed');
       if (msg) msg.textContent = '✔ {{ L("已儲存", "Saved") }}';
       document.querySelectorAll('[data-photo-of="' + current.user + '"]').forEach(function (el) {
-        el.src = data.card_photo_url;
+        el.src = data.display_url || data.card_photo_url;
       });
       setTimeout(close, 700);
     }).catch(function () {

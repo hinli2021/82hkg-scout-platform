@@ -10,13 +10,15 @@ so this page never keeps a second set of books.
 """
 from __future__ import annotations
 
+import mimetypes
 import os
 import re
 
+import requests
 from flask import (Blueprint, Response, abort, flash, g, jsonify,
                    redirect, render_template, request, url_for)
 
-from ..auth import scout_required
+from ..auth import login_required, scout_required
 from ..engine import progress_for
 from ..schema import patrol_label
 from ..util import now_iso, to_bool
@@ -754,6 +756,78 @@ def _card_display_url(uploaded: dict) -> str:
     if uploaded.get("stored") == "drive" and uploaded.get("id"):
         return f"https://drive.google.com/thumbnail?id={uploaded['id']}&sz=w1000"
     return str(uploaded.get("url") or "")
+
+
+def _as_display_jpeg(raw: bytes) -> tuple[bytes, str]:
+    """Re-encode picture bytes as JPEG so every browser can show them.
+
+    Stored card photos are AVIF — a tenth of the size on the unit's storage,
+    but a device that cannot decode AVIF shows a broken box instead of the
+    scout. Any failure (no Pillow, odd bytes) keeps the original untouched.
+    """
+    try:
+        from io import BytesIO
+
+        from PIL import Image, ImageOps
+        image = Image.open(BytesIO(raw))
+        image.load()
+        image = ImageOps.exif_transpose(image)
+        if image.mode != "RGB":
+            image = image.convert("RGB")
+        image.thumbnail((1600, 1600))
+        out = BytesIO()
+        image.save(out, format="JPEG", quality=85, optimize=True)
+        return out.getvalue(), "image/jpeg"
+    except Exception:  # noqa: BLE001 — a decoder quirk must never break the card
+        return raw, ""
+
+
+@profile_routes.get("/media/card-photo/<user_id>")
+@login_required
+def card_photo_media(user_id: str):
+    """The scout's card photo, served by the platform itself.
+
+    The stored file lives on Supabase Storage (production) or the local
+    uploads folder (offline), but every <img> points at this route instead:
+    one same-origin URL that works whatever network the browser is on,
+    re-encoded to JPEG so even a phone that cannot decode AVIF shows the
+    picture. The bytes are small and the response is cacheable, so the
+    extra hop costs little.
+    """
+    st = store()
+    profile = st.get("profiles", user_id) or {}
+    from_source = request.args.get("which") == "source"
+    url = str(profile.get("card_photo_source_url") or "").strip() if from_source else ""
+    if not url:
+        url = str(profile.get("card_photo_url") or "").strip()
+    if not url:
+        abort(404)
+    etag = '"{}{}"'.format(profile.get("card_photo_id") or "photo",
+                           "-src" if from_source else "")
+    cache = {"Cache-Control": "public, max-age=300, s-maxage=600", "ETag": etag}
+    if request.headers.get("If-None-Match") == etag:
+        return Response(status=304, headers=cache)
+    raw, ctype = b"", ""
+    if url.startswith("/uploads/"):
+        path = os.path.join(getattr(st.driver, "uploads_dir", ""),
+                            os.path.basename(url))
+        if not os.path.isfile(path):
+            abort(404)
+        with open(path, "rb") as handle:
+            raw = handle.read()
+        ctype = mimetypes.guess_type(path)[0] or ""
+    else:
+        try:
+            reply = requests.get(url, timeout=12)
+        except Exception:  # noqa: BLE001 — storage unreachable: no picture, no crash
+            abort(502)
+        if reply.status_code != 200 or not reply.content:
+            abort(404)
+        raw = reply.content
+        ctype = (reply.headers.get("Content-Type") or "").split(";")[0].strip()
+    body, jpeg_type = _as_display_jpeg(raw)
+    return Response(body, mimetype=jpeg_type or ctype or "application/octet-stream",
+                    headers=cache)
 
 
 @profile_routes.post("/profile/card-photo")

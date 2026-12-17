@@ -36,7 +36,7 @@
         </div>
         <div class="char-portrait poke-art">
           {% if profile.card_photo_status == 'approved' and profile.card_photo_url %}
-            <img class="char-photo" src="{{ profile.card_photo_url }}" alt="{{ L('個人相片', 'Personal photo') }}">
+            <img class="char-photo" src="{{ url_for('profile_routes.card_photo_media', user_id=profile.get('user_id')) }}" alt="{{ L('個人相片', 'Personal photo') }}">
           {% elif m.img %}
             <img src="{{ m.img }}" alt="">
           {% else %}
@@ -142,7 +142,7 @@
     {% if profile.card_photo_status == 'approved' and profile.card_photo_url %}
       <p class="chip ok" style="margin:0">✔ {{ L('已獲領袖批准，相片顯示在卡上', 'Leader-approved — your photo is on the card') }}</p>
     {% elif profile.card_photo_status == 'pending' and profile.card_photo_url %}
-      <img src="{{ profile.card_photo_url }}" alt="{{ L('已上載的相片', 'Your uploaded photo') }}"
+      <img src="{{ url_for('profile_routes.card_photo_media', user_id=profile.get('user_id')) }}" alt="{{ L('已上載的相片', 'Your uploaded photo') }}"
            style="max-width:180px; width:100%; border-radius:10px; border:1px solid var(--line)">
       <p class="chip warn" style="margin:0">⏳ {{ L('等領袖批准中 — 批准後才會顯示在卡上', 'Waiting for a leader — it shows on the card only after approval') }}</p>
     {% elif profile.card_photo_status == 'rejected' %}
