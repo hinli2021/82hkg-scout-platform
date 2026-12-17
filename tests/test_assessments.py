@@ -372,3 +372,36 @@ def test_wording_refresh_reaches_an_already_seeded_row(app, store, scout_client)
     assert "6句" in fresh["description_zh"]
     c2 = next(c for c in fresh["criteria_json"] if c.get("id") == "c2")
     assert "6句" in c2["zh"]
+
+
+def test_home_reaches_both_assessment_doors_in_one_tap(scout_client):
+    """主頁一步直達考核：專科徽章與其他考核各有方塊，標明已批核數，
+    另有考核總覽連去三個門的 hub；EN 版同樣齊全。"""
+    import re
+    home = scout_client.get("/home").get_data(as_text=True)
+    assert 'href="/assessments/specialty' in home   # (…?sid=… rides along)
+    assert 'href="/assessments/other' in home
+    assert 'href="/assessments?' in home or 'href="/assessments"' in home  # 考核總覽 → hub
+    assert "專科徽章" in home and "其他考核" in home
+    assert "考核總覽" in home
+    # both tiles carry an approved count, e.g. 0/3 已批核
+    assert len(re.findall(r"\d+/\d+ 已批核", home)) >= 2
+
+    scout_client.get("/set-language/en")
+    english = scout_client.get("/home").get_data(as_text=True)
+    assert "Proficiency badges" in english and "Other assessments" in english
+    assert "All assessments" in english
+    assert "專科徽章" not in english
+
+
+def test_home_keeps_the_section_off_when_nothing_is_published(monkeypatch, scout_client):
+    """未發佈任何考核時，主頁不擺兩個空方塊（內建目錄由種子碼補上，
+    所以這裡直接令目錄回空，考核主頁本身仍然開得）。"""
+    from scout.routes import scout_routes
+    monkeypatch.setattr(scout_routes, "assessment_items_for_scout",
+                        lambda st, user_id: [])
+    home = scout_client.get("/home").get_data(as_text=True)
+    assert 'href="/assessments/specialty' not in home
+    assert "考核總覽" not in home
+    # the nav door to the hub itself still works
+    assert scout_client.get("/assessments").status_code == 200
