@@ -18,8 +18,8 @@
 {% if items %}
   <div class="stack">
     {% for item in items %}
-      <article class="card" data-assessment-id="{{ item.id }}">
-        <div class="spread wrap">
+      <article class="card assessment-item" data-assessment-id="{{ item.id }}">
+        <div class="assessment-item-head">
           <div class="row" style="gap:.7rem;align-items:center">
             {% if item.art %}
               <img src="{{ url_for('static', filename='img/badges/' ~ item.art) }}" alt="" width="54" height="54"
@@ -31,15 +31,26 @@
               {% if item.description_zh %}<div class="small muted">{{ L(item.description_zh, item.description_en) }}</div>{% endif %}
             </div>
           </div>
-          {% if item.latest and item.latest.status == 'completed' %}
-            <span class="chip ok">✓ {{ L('領袖已批核', 'Approved') }}</span>
-          {% elif item.latest and item.latest.status == 'pending' %}
-            <span class="chip warn">⏳ {{ L('等候領袖批核', 'Waiting for review') }}</span>
-          {% elif item.criteria %}
-            <span class="chip light">{{ item.criteria | length }} {{ L('項要求', 'requirements') }}</span>
-          {% else %}
-            <span class="chip warn">{{ L('待領袖設定要求', 'Requirements not set yet') }}</span>
-          {% endif %}
+          <div class="assessment-item-rail">
+            {% if item.latest and item.latest.status == 'completed' %}
+              <span class="chip ok">✓ {{ L('領袖已批核', 'Approved') }}</span>
+            {% elif item.latest and item.latest.status == 'pending' %}
+              <span class="chip warn">⏳ {{ L('等候領袖批核', 'Waiting for review') }}</span>
+            {% elif item.criteria %}
+              <span class="chip light">{{ item.criteria | length }} {{ L('項要求', 'requirements') }}</span>
+            {% else %}
+              <span class="chip warn">{{ L('待領袖設定要求', 'Requirements not set yet') }}</span>
+            {% endif %}
+            {% if task_urls and task_urls.get(item.id) %}
+              {% if item.latest and item.latest.status == 'pending' %}
+                <a class="btn" href="{{ task_urls[item.id] }}">{{ L('查看任務頁', 'Open the task page') }}</a>
+              {% elif item.latest and item.latest.status == 'completed' %}
+                <a class="btn ghost" href="{{ task_urls[item.id] }}">{{ L('重看投影片', 'Review the slides') }}</a>
+              {% else %}
+                <a class="btn primary" href="{{ task_urls[item.id] }}">▶ {{ L('開始任務', 'Start the task') }}</a>
+              {% endif %}
+            {% endif %}
+          </div>
         </div>
         {% if item.criteria %}
           <details style="margin-top:.65rem">
@@ -51,13 +62,10 @@
             {% if task_urls and task_urls.get(item.id) %}
               {% if item.latest and item.latest.status == 'pending' %}
                 <p class="small muted">⏳ {{ L('已上載作品，等候領袖核實。', 'Artwork uploaded and waiting for a leader.') }}</p>
-                <a class="btn" href="{{ task_urls[item.id] }}">{{ L('查看任務頁', 'Open the task page') }}</a>
               {% elif item.latest and item.latest.status == 'completed' %}
                 <p class="small ok">✓ {{ L('已獲領袖批核，考核完成。', 'Approved by a leader — assessment complete.') }}</p>
-                <a class="btn ghost" href="{{ task_urls[item.id] }}">{{ L('重看投影片', 'Review the slides') }}</a>
               {% else %}
                 <p class="small muted">{{ L('閱讀投影片 → 寫6句 → 用 Gemini 生成漫畫 → 上載等待批核。', 'Read the slides → write 6 sentences → make the comic with Gemini → upload for approval.') }}</p>
-                <a class="btn primary" href="{{ task_urls[item.id] }}">▶ {{ L('開始任務', 'Start the task') }}</a>
               {% endif %}
             {% elif item.latest and item.latest.status == 'pending' %}
               <p class="small muted">{{ L('已提交清單，等候領袖核實。', 'Your checklist is submitted and waiting for a leader.') }}</p>

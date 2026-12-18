@@ -5006,6 +5006,38 @@ body.is-game main { padding-top: 6px; }
   .assessment-hub-card { min-height: 0; }
 }
 
+/* ── 考核卡片：右側固定操作欄 (right-rail action column) ─────────────────
+   The primary ▶ 開始任務 CTA must be visible without opening the
+   查看要求／提交考核 dropdown: the status chip and the action sit in a
+   right-aligned, vertically centred rail on wide screens, and stack
+   full-width under the title on phones. */
+.assessment-item-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .6rem .9rem;
+  flex-wrap: wrap;
+}
+.assessment-item-head > .row { min-width: 0; flex: 1 1 15rem; }
+.assessment-item-rail {
+  margin-inline-start: auto;
+  align-self: center;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: .45rem;
+}
+.assessment-item-rail .btn { white-space: nowrap; }
+@media (max-width: 560px) {
+  .assessment-item-rail {
+    margin-inline-start: 0;
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .assessment-item-rail .btn { width: 100%; text-align: center; }
+}
+
 /* ── card-photo crop editor (profile →我的個人卡相片) ─────────────────────
    The scout picks a photo, then drags and zooms it inside a gold frame
    that stands in for the card portrait window; only the framed square is
