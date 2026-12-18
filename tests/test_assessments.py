@@ -405,3 +405,31 @@ def test_home_keeps_the_section_off_when_nothing_is_published(monkeypatch, scout
     assert "考核總覽" not in home
     # the nav door to the hub itself still works
     assert scout_client.get("/assessments").status_code == 200
+
+
+def test_start_cta_lives_on_the_card_right_rail_and_never_inside_the_dropdown(
+        app, store, scout_client):
+    """▶ 開始任務 顯示在卡片右欄，無需展開 查看要求／提交考核 下拉框 —
+    每一個帶任務頁的考核卡都要有常駐的右欄主按鈕。"""
+    import re
+    from scout.assessments import catalog
+    catalog(store)
+
+    page = scout_client.get("/assessments/other").get_data(as_text=True)
+    assert 'class="assessment-item-head"' in page
+    assert 'class="assessment-item-rail"' in page
+    starts = [m.start() for m in re.finditer("▶ 開始任務", page)]
+    assert starts, "the other-assessments list must offer a start door"
+    for at in starts:
+        # since the last <details> opened, the right rail must have appeared:
+        # the CTA sits in the rail, never inside the dropdown body
+        assert page.rfind('class="assessment-item-rail"', 0, at) > page.rfind("<details", 0, at)
+
+    # the specialty list keeps the rail too (chip-only when there is no task page)
+    specialty = scout_client.get("/assessments/specialty").get_data(as_text=True)
+    assert 'class="assessment-item-rail"' in specialty
+
+    css = (Path(__file__).resolve().parent.parent / "static/styles.css").read_text(
+        encoding="utf-8")
+    assert ".assessment-item-rail {" in css
+    assert "@media (max-width: 560px)" in css.split(".assessment-item-rail {", 1)[1]
